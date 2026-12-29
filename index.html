@@ -40,7 +40,7 @@ button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius
  </div>
 </section>
 <section class="panel"><p class="legend-title">СИМВОЛЫ ЗАЧАРОВАННОГО ЛЕСА</p><div class="legend" id="legend"></div></section>
-<p class="foot">Демонстрационный прототип. Только виртуальный баланс: нет денежных ставок, депозитов или выплат. Каскады и кластерные выигрыши работают в упрощённой демо-модели. RTP не откалиброван; бонусный режим и серверная логика ещё не реализованы.</p>
+<p class="foot">Демонстрационный прототип. Только виртуальный баланс: нет денежных ставок, депозитов или выплат. Каскады и кластерные выигрыши работают в упрощённой демо-модели. RTP не откалиброван; серверная логика ещё не реализована.</p>
 </main>
 <div class="win-overlay" id="winoverlay"><div class="win-card"><h2>ВЫИГРЫШ!</h2><div id="winlabel">Бонус завершён</div><strong id="winamount">0</strong><button class="secondary" id="winclose">ЗАБРАТЬ ВЫИГРЫШ</button></div></div>
 <script>
@@ -56,7 +56,8 @@ const symbols=[
  {file:'09_baba_yaga_scatter.png',name:'Баба Яга · Scatter',weight:3,pay:0,scatter:true}
 ];
 const grid=document.querySelector('#grid'),balanceEl=document.querySelector('#balance'),lastwinEl=document.querySelector('#lastwin'),betEl=document.querySelector('#bet'),message=document.querySelector('#message'),spinBtn=document.querySelector('#spin'),autoBtn=document.querySelector('#auto');
-let balance=1000,bet=10,lastwin=0,spinning=false,auto=false,autoLeft=0;
+const betValues=[5,10,25,50,100,200,500,1000];
+let balance=1000,bet=10,betIndex=1,lastwin=0,spinning=false,auto=false,autoLeft=0;
 let bonusActive=false,bonusPending=false,bonusSpins=0,bonusMultiplier=2,bonusWin=0;
 let speedMode='slow';
 const winOverlay=document.querySelector('#winoverlay'),winAmount=document.querySelector('#winamount'),winLabel=document.querySelector('#winlabel');
@@ -79,7 +80,18 @@ function weightedSpin(inBonus=bonusActive){
 }
 function makeCell(s,index,falling=false){const d=document.createElement('div');d.className='cell'+(falling?' falling':'');if(falling){const row=Math.floor(index/6),col=index%6;d.style.animationDelay=(row*42+col*13)+'ms'}const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt=s.name;img.onerror=()=>{img.style.display='none';d.textContent='✦'};d.append(img);d.dataset.symbol=s.file;return d}
 function draw(items,falling=false){grid.replaceChildren(...items.map((s,index)=>makeCell(s,index,falling)))}
-function update(){balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;spinBtn.disabled=spinning||bonusPending||(!bonusActive&&balance<bet);updateBonus();document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
+function update(){
+ balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;
+ const locked=spinning||bonusPending||bonusActive;
+ spinBtn.disabled=locked||balance<bet;
+ updateBonus();
+ document.querySelector('#minus').disabled=locked||betIndex===0;
+ document.querySelector('#plus').disabled=locked||betIndex===betValues.length-1;
+ document.querySelector('#max').disabled=locked;
+ autoBtn.disabled=locked;
+ document.querySelector('#reset').disabled=locked;
+ launchBonus.disabled=spinning||!bonusPending;
+}
 
 async function revealScatterTease(board){
  const scatterIndexes=board.map((s,i)=>s.scatter?i:-1).filter(i=>i>=0);
@@ -181,13 +193,13 @@ async function finish(startBoard){
 }
 document.querySelector('#speed').onclick=()=>{speedMode=speedMode==='slow'?'fast':'slow';document.body.classList.toggle('fast-mode',speedMode==='fast');document.body.classList.toggle('slow-mode',speedMode==='slow');document.querySelector('#speed').textContent='РЕЖИМ: '+(speedMode==='slow'?'МЕДЛЕННЫЙ':'БЫСТРЫЙ');};
 document.querySelector('#winclose').onclick=()=>winOverlay.classList.remove('show');
-document.querySelector('#minus').onclick=()=>{bet=Math.max(1,bet-1);update()};
-document.querySelector('#plus').onclick=()=>{bet=Math.min(100,bet+1);update()};
-document.querySelector('#max').onclick=()=>{bet=Math.min(100,balance);update()};
+document.querySelector('#minus').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=Math.max(0,betIndex-1);bet=betValues[betIndex];update()};
+document.querySelector('#plus').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=Math.min(betValues.length-1,betIndex+1);bet=betValues[betIndex];update()};
+document.querySelector('#max').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=betValues.length-1;while(betIndex>0&&betValues[betIndex]>balance)betIndex--;bet=betValues[betIndex];update()};
 spinBtn.onclick=play;
 launchBonus.onclick=()=>{if(!bonusPending||spinning)return;bonusPending=false;bonusActive=true;bonusSpins=15;bonusMultiplier=2;bonusWin=0;update();message.textContent='Бонус запущен! 15 бесплатных спинов · множитель x2';setTimeout(play,700)};
 autoBtn.onclick=()=>{if(auto){auto=false;autoLeft=0;autoBtn.classList.remove('active');return}auto=true;autoLeft=10;autoBtn.classList.add('active');play()};
-document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;bonusActive=false;bonusPending=false;bonusSpins=0;bonusMultiplier=2;bonusWin=0;balance=1000;bet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin(false));winOverlay.classList.remove('show');message.textContent='Демо-баланс восстановлен. Удачи!';update()};
+document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;bonusActive=false;bonusPending=false;bonusSpins=0;bonusMultiplier=2;bonusWin=0;balance=1000;bet=10;betIndex=1;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin(false));winOverlay.classList.remove('show');message.textContent='Демо-баланс восстановлен. Удачи!';update()};
 symbols.forEach(s=>{const el=document.createElement('div');el.className='legend-item';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt='';const span=document.createElement('span');span.textContent=s.name;el.append(img,span);document.querySelector('#legend').append(el)});
 document.body.classList.add('slow-mode');draw(weightedSpin(false));update();
 </script>
