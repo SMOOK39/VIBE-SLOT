@@ -54,69 +54,53 @@ const symbols=[
 const grid=document.querySelector('#grid'),balanceEl=document.querySelector('#balance'),lastwinEl=document.querySelector('#lastwin'),betEl=document.querySelector('#bet'),message=document.querySelector('#message'),spinBtn=document.querySelector('#spin'),autoBtn=document.querySelector('#auto');
 let balance=1000,bet=10,lastwin=0,spinning=false,auto=false,autoLeft=0;
 const fmt=n=>Math.floor(n).toLocaleString('ru-RU');
-function pick(){let total=symbols.reduce((s,x)=>s+x.weight,0),r=Math.random()*total;for(const x of symbols){r-=x.weight;if(r<0)return x}return symbols[0]}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function pick(){const total=symbols.reduce((sum,s)=>sum+s.weight,0);let r=Math.random()*total;for(const s of symbols){r-=s.weight;if(r<0)return s}return symbols[0]}
 function makeCell(s){const d=document.createElement('div');d.className='cell';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt=s.name;img.onerror=()=>{img.style.display='none';d.textContent='✦'};d.append(img);d.dataset.symbol=s.file;return d}
 function draw(items){grid.replaceChildren(...items.map(makeCell))}
 function update(){balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;spinBtn.disabled=spinning||balance<bet;document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
 function weightedSpin(){return Array.from({length:30},pick)}
-const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function play(){if(spinning||balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
+function play(){
+ if(spinning)return;
+ if(balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
  spinning=true;balance-=bet;lastwin=0;update();message.textContent='Барабаны шепчут…';
  const finalBoard=weightedSpin();let ticks=0;
- const timer=setInterval(()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);draw(finalBoard);finish(finalBoard)}},95)
+ const timer=setInterval(()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);draw(finalBoard);finish(finalBoard)}},95);
 }
 async function finish(startBoard){
- let board=[...startBoard],totalWin=0,cascade=0,winFiles=new Set(),stageMessages=[];
+ let board=[...startBoard],totalWin=0,cascades=0;
  const scatterCount=board.filter(s=>s.scatter).length;
- while(cascade<10){
+ while(cascades<10){
   const counts=new Map();
   board.forEach(s=>{if(!s.scatter)counts.set(s.file,(counts.get(s.file)||0)+1)});
-  const winners=new Set();
-  counts.forEach((count,file)=>{if(count>=8)winners.add(file)});
-  if(!winners.size)break;
-  cascade++;
+  const winningFiles=new Set([...counts].filter(([,count])=>count>=8).map(([file])=>file));
+  if(winningFiles.size===0)break;
+  cascades++;
   let stageWin=0;
-  winners.forEach(file=>{const s=symbols.find(x=>x.file===file);const count=counts.get(file);stageWin+=bet*s.pay*(count>=12?2:1);winFiles.add(file)});
+  // Pay Anywhere: every occurrence of each qualifying symbol is part of that win.
+  const winningIndexes=[];
+  board.forEach((s,index)=>{if(winningFiles.has(s.file))winningIndexes.push(index)});
+  winningFiles.forEach(file=>{const symbol=symbols.find(s=>s.file===file);const count=counts.get(file);stageWin+=bet*symbol.pay*(count>=12?2:1)});
   totalWin+=stageWin;
-  stageMessages.push('Каскад '+cascade+': '+fmt(stageWin));
-  [...grid.children].forEach(el=>{if(winners.has(el.dataset.symbol))el.classList.add('win')});
-  message.textContent='Каскад '+cascade+' · выигрыш '+fmt(stageWin);
+  winningIndexes.forEach(index=>grid.children[index]?.classList.add('win'));
+  message.textContent='Каскад '+cascades+' · выигрыш '+fmt(stageWin);
   await sleep(520);
-  // Remove all winning symbols simultaneously; each column collapses downward.
   const next=Array(30);
-  for(let c=0;c<6;c++){
+  for(let col=0;col<6;col++){
    const survivors=[];
-   for(let r=4;r>=0;r--){const item=board[r*6+c];if(!winners.has(item.file))survivors.unshift(item)}
-   const empty=5-survivors.length;
-   const column=Array.from({length:empty},pick).concat(survivors);
-   for(let r=0;r<5;r++)next[r*6+c]=column[r];
+   for(let row=4;row>=0;row--){const item=board[row*6+col];if(!winningFiles.has(item.file))survivors.unshift(item)}
+   const fresh=Array.from({length:5-survivors.length},pick);
+   const column=fresh.concat(survivors);
+   for(let row=0;row<5;row++)next[row*6+col]=column[row];
   }
-  board=next;draw(board);
-  await sleep(220);
+  board=next;draw(board);await sleep(220);
  }
  balance+=totalWin;lastwin=totalWin;
- const bonusText=scatterCount>=4?' · '+scatterCount+' Scatter: бонус будет добавлен отдельным этапом.':'';
- if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascade+bonusText;
+ const scatterNote=scatterCount>=4?' · '+scatterCount+' Scatter: бонусный режим добавим отдельно.':'';
+ if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades+scatterNote;
  else if(scatterCount>=4)message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонусный режим появится в следующей версии.';
  else message.textContent='Мимо! Лес сегодня вредничает.';
  spinning=false;update();
- if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
-}
-document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
-function weightedSpin(){return Array.from({length:30},pick)}
-function play(){if(spinning||balance<bet){message.textContent='Недостаточно демо-монет. Нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');return}
- spinning=true;balance-=bet;lastwin=0;update();message.textContent='Барабаны шепчут…';
- const items=weightedSpin();draw(items);let ticks=0;
- const timer=setInterval(()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);finish(items)}},95)
-}
-function finish(items){const counts=new Map();items.forEach(s=>{if(!s.scatter)counts.set(s.file,(counts.get(s.file)||0)+1)});let win=0,winners=[];
- counts.forEach((count,file)=>{if(count>=8){const s=symbols.find(x=>x.file===file);win+=bet*s.pay*(count>=12?2:1);winners.push(file)}});
- const scatters=items.filter(s=>s.scatter).length;
- if(scatters>=4)message.textContent='Баба Яга собрала '+scatters+' Scatter! Бонусный режим появится в следующей версии.';
- else if(win>0)message.textContent='Есть выигрыш! Символы: '+winners.length+' · '+fmt(win)+' монет';
- else message.textContent='Мимо! Лес сегодня вредничает.';
- [...grid.children].forEach(el=>{if(winners.includes(el.dataset.symbol))el.classList.add('win')});
- balance+=win;lastwin=win;spinning=false;update();
  if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
 }
 document.querySelector('#minus').onclick=()=>{bet=Math.max(1,bet-1);update()};
@@ -124,7 +108,7 @@ document.querySelector('#plus').onclick=()=>{bet=Math.min(100,bet+1);update()};
 document.querySelector('#max').onclick=()=>{bet=Math.min(100,balance);update()};
 spinBtn.onclick=play;
 autoBtn.onclick=()=>{if(auto){auto=false;autoLeft=0;autoBtn.classList.remove('active');return}auto=true;autoLeft=10;autoBtn.classList.add('active');play()};
-document.querySelector('#reset').onclick=()=>{auto=false;autoLeft=0;spinning=false;balance=1000;bet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin());message.textContent='Демо-баланс восстановлен. Удачи!';update()};
+document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;balance=1000;bet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin());message.textContent='Демо-баланс восстановлен. Удачи!';update()};
 symbols.forEach(s=>{const el=document.createElement('div');el.className='legend-item';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt='';const span=document.createElement('span');span.textContent=s.name;el.append(img,span);document.querySelector('#legend').append(el)});
 draw(weightedSpin());update();
 </script>
