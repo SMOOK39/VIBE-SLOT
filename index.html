@@ -15,6 +15,7 @@
 .message{min-height:28px;text-align:center;color:var(--gold);font-weight:800;margin:10px 0 0;font-size:14px}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.betbox{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#130c1e;border:1px solid var(--line);border-radius:13px;padding:8px 10px}.betbox button{width:34px;height:34px;border:0;border-radius:9px;background:#49305d;color:#fff;font-size:20px}.betval{text-align:center;flex:1}.betval small{display:block;color:var(--muted);font-size:10px}.betval b{color:var(--gold);font-size:18px}
 button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius:15px;padding:15px;background:linear-gradient(180deg,#ffe28d,#ffad43);color:#381b18;font-weight:1000;font-size:22px;letter-spacing:1px;box-shadow:0 5px 0 #a85b25}.spin:disabled{opacity:.55}.secondary{border:1px solid #76518b;border-radius:12px;background:#38234a;color:#fff;padding:11px;font-weight:750}.secondary.active{background:#6b315e;border-color:var(--pink)}.foot{color:#a99ab6;font-size:11px;text-align:center;line-height:1.5;margin:16px 6px}.legend-title{font-size:12px;color:var(--muted);letter-spacing:1px;margin:0 0 9px}.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.legend-item{display:flex;align-items:center;gap:7px;background:#160e21;border-radius:10px;padding:6px;font-size:11px;color:#e7dced}.legend-item img{width:34px;height:34px;object-fit:contain}.legend-item span{min-width:0}
+.audio-modal{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:#08040dcc;padding:20px}.audio-modal.show{display:grid}.audio-card{width:min(100%,390px);padding:22px;border:1px solid #a477b8;border-radius:20px;background:linear-gradient(145deg,#432653,#160d24);box-shadow:0 0 40px #0009}.audio-card h2{margin:0 0 18px;color:var(--gold);text-align:center}.audio-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid #674a78;font-weight:750}.audio-row input{width:24px;height:24px;accent-color:#eaa4d2}.audio-card .secondary{width:100%;margin-top:18px}
 .win-overlay{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#08040dcc;padding:20px}.win-overlay.show{display:grid}.win-card{width:min(100%,390px);padding:26px 20px;text-align:center;border:2px solid #ffd36a;border-radius:22px;background:linear-gradient(145deg,#432653,#160d24);box-shadow:0 0 45px #ffbd4c66}.win-card h2{margin:0 0 12px;color:#ffd36a;font-size:26px}.win-card strong{display:block;font-size:34px;color:#fff;margin:12px 0 20px}.win-card button{width:100%}
 @media(min-width:560px){.app{padding-top:28px}.panel{padding:18px}.machine{padding:16px}.grid{gap:9px}.cell{border-radius:13px}.legend{grid-template-columns:repeat(3,1fr)}}
 </style>
@@ -60,8 +61,8 @@ const betValues=[5,10,25,50,100,200,500,1000];
 let balance=1000,bet=10,betIndex=1,activeBet=10,lastwin=0,spinning=false,auto=false,autoLeft=0;
 let bonusActive=false,bonusPending=false,bonusSpins=0,bonusMultiplier=2,bonusWin=0;
 let speedMode='slow';
-let audioCtx=null,soundOn=false,ambientNodes=[],ambientTimer=null,ambientStep=0,scatterTimer=null;
-function sfx(kind,level=1){if(!soundOn)return;
+let audioCtx=null,sfxOn=true,musicOn=true,ambientNodes=[],ambientTimer=null,ambientStep=0,scatterTimer=null;
+function sfx(kind,level=1){if(!sfxOn)return;
  if(kind==='click'){note(720,.055,'sine',.022,0,-220);return}
  if(kind==='spin'){note(260,.42,'triangle',.028,0,-115);note(190,.55,'sine',.018,.12,-75);return}
  if(kind==='fall'){note(420,.09,'triangle',.009,0,-150);return}
@@ -75,16 +76,19 @@ function sfx(kind,level=1){if(!soundOn)return;
  if(kind==='bigwin'){[523,659,784,988,1175,1397,1568].forEach((f,i)=>note(f,.55,'triangle',.045,i*.13));note(196,.8,'sine',.025,.2,90);return}}
 function startScatterTension(){stopScatterTension();let step=0;scatterTimer=setInterval(()=>{step++;sfx('scatter',step);if(step>=5)stopScatterTension()},370)}
 function stopScatterTension(){if(scatterTimer){clearInterval(scatterTimer);scatterTimer=null}}
-function startAmbient(){if(!soundOn||!audioReady()||ambientNodes.length)return;
+function startAmbient(){if(!musicOn||!audioReady()||ambientNodes.length)return;
  const chords=[[392,493.88,587.33,783.99],[329.63,392,493.88,659.25],[261.63,329.63,392,523.25],[293.66,369.99,440,587.33]];
  const pads=[0,1,2,3].map((i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();o.type=i%2?'sine':'triangle';o.frequency.value=chords[0][i];lfo.frequency.value=.07+i*.017;lg.gain.value=2.2;lfo.connect(lg);lg.connect(o.frequency);g.gain.value=i===0?.012:.006;o.connect(g);g.connect(audioCtx.destination);o.start();lfo.start();return o});
  ambientNodes=pads;
  const phrases=[[0,2,4,2,1,4,5,4],[2,4,5,4,2,1,0,1],[4,5,4,2,1,2,4,2],[5,4,2,1,0,2,1,0]];
  const scale=[392,440,493.88,587.33,659.25,783.99,880];ambientStep=0;
- ambientTimer=setInterval(()=>{if(!soundOn||!audioCtx)return;const bar=Math.floor(ambientStep/8)%4,step=ambientStep%8,chord=chords[bar];pads.forEach((o,i)=>o.frequency.setTargetAtTime(chord[i],audioCtx.currentTime,.9));const idx=phrases[bar][step];note(scale[idx],.48,'sine',.012,0,step===3||step===7?-12:0);if(step===0||step===4)note(chord[0]/2,.75,'triangle',.009,.04,-4);if(step===2||step===6)note(chord[step===2?2:1]*2,.22,'sine',.006,.08,18);ambientStep++},480);
+ ambientTimer=setInterval(()=>{if(!musicOn||!audioCtx)return;const bar=Math.floor(ambientStep/8)%4,step=ambientStep%8,chord=chords[bar];pads.forEach((o,i)=>o.frequency.setTargetAtTime(chord[i],audioCtx.currentTime,.9));const idx=phrases[bar][step];note(scale[idx],.48,'sine',.012,0,step===3||step===7?-12:0);if(step===0||step===4)note(chord[0]/2,.75,'triangle',.009,.04,-4);if(step===2||step===6)note(chord[step===2?2:1]*2,.22,'sine',.006,.08,18);ambientStep++},480);
 }
 function stopAmbient(){if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null}ambientNodes.forEach(n=>{try{if(n.stop)n.stop()}catch(e){}});ambientNodes=[]}
-function toggleSound(){soundOn=!soundOn;if(soundOn){audioReady();startAmbient();document.querySelector('#sound').textContent='ЗВУК: ВКЛ';document.querySelector('#sound').classList.add('active');sfx('bonus')}else{stopAmbient();stopScatterTension();document.querySelector('#sound').textContent='ЗВУК: ВЫКЛ';document.querySelector('#sound').classList.remove('active')}}
+function openAudio(){document.querySelector('#audiomodal').classList.add('show');document.querySelector('#sfx-toggle').checked=sfxOn;document.querySelector('#music-toggle').checked=musicOn}
+function refreshAudioButton(){const enabled=sfxOn||musicOn;document.querySelector('#sound').textContent=enabled?'ЗВУК: ВКЛ':'ЗВУК: ВЫКЛ';document.querySelector('#sound').classList.toggle('active',enabled)}
+function setMusic(value){musicOn=value;if(musicOn){audioReady();startAmbient()}else stopAmbient();refreshAudioButton()}
+function setSfx(value){sfxOn=value;if(!sfxOn)stopScatterTension();else audioReady();refreshAudioButton()}
 const winOverlay=document.querySelector('#winoverlay'),winAmount=document.querySelector('#winamount'),winLabel=document.querySelector('#winlabel');
 function wait(ms){return sleep(speedMode==='fast'?Math.max(35,Math.round(ms*.45)):ms)}
 function showWinPopup(amount,label){winAmount.textContent=fmt(amount)+' монет';winLabel.textContent=label;winOverlay.classList.add('show')}
@@ -146,7 +150,7 @@ function play(){
 }
 async function finish(startBoard){
  let board=[...startBoard],totalWin=0,cascades=0;
- const wasBonus=bonusActive;const scatterCount=board.filter(s=>s.scatter).length;
+ const wasBonus=bonusActive;const initialScatterCount=board.filter(s=>s.scatter).length;
  try{
   while(cascades<30){
    const counts=new Map();
@@ -219,7 +223,7 @@ async function finish(startBoard){
   else if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
  }
 }
-document.querySelector('#sound').onclick=toggleSound;
+document.querySelector('#sound').onclick=openAudio;\ndocument.querySelector('#sfx-toggle').onchange=e=>setSfx(e.target.checked);\ndocument.querySelector('#music-toggle').onchange=e=>setMusic(e.target.checked);\ndocument.querySelector('#audio-close').onclick=()=>document.querySelector('#audiomodal').classList.remove('show');
 document.querySelectorAll('button').forEach(btn=>{if(btn.id!=='sound')btn.addEventListener('click',()=>sfx('click'))});
 document.querySelector('#speed').onclick=()=>{speedMode=speedMode==='slow'?'fast':'slow';document.body.classList.toggle('fast-mode',speedMode==='fast');document.body.classList.toggle('slow-mode',speedMode==='slow');document.querySelector('#speed').textContent='РЕЖИМ: '+(speedMode==='slow'?'МЕДЛЕННЫЙ':'БЫСТРЫЙ');};
 document.querySelector('#winclose').onclick=()=>winOverlay.classList.remove('show');
