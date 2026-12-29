@@ -86,65 +86,66 @@ function play(){
 }
 async function finish(startBoard){
  let board=[...startBoard],totalWin=0,cascades=0;
- const scatterCount=board.filter(s=>s.scatter).length;
- while(cascades<10){
-  const counts=new Map();
-  board.forEach(s=>{if(!s.scatter)counts.set(s.file,(counts.get(s.file)||0)+1)});
-  const winningFiles=new Set([...counts].filter(([,count])=>count>=8).map(([file])=>file));
-  if(winningFiles.size===0)break;
-  cascades++;
-  let stageWin=0;
-  // Pay Anywhere: every occurrence of each qualifying symbol is part of that win.
-  const winningIndexes=[];
-  board.forEach((s,index)=>{if(winningFiles.has(s.file))winningIndexes.push(index)});
-  winningFiles.forEach(file=>{const symbol=symbols.find(s=>s.file===file);const count=counts.get(file);stageWin+=bet*symbol.pay*(count>=12?2:1)});
-  totalWin+=stageWin;
-  winningIndexes.forEach(index=>grid.children[index]?.classList.add('win'));
-  message.textContent='Каскад '+cascades+' · выигрыш '+fmt(stageWin);
-  await sleep(520);
-  // Keep the actual DOM nodes for every non-winning symbol. Only winning
-  // symbols are removed; fresh symbols enter from above.
-  const oldNodes=[...grid.children];
-  const oldRects=oldNodes.map(node=>node.getBoundingClientRect());
-  const next=Array(30),nextNodes=Array(30),newIndexes=[];
-  for(let col=0;col<6;col++){
-   const survivors=[];
-   for(let row=4;row>=0;row--){
-    const index=row*6+col,item=board[index];
-    if(!winningFiles.has(item.file))survivors.unshift({item,node:oldNodes[index]});
+ try{
+  const scatterCount=board.filter(s=>s.scatter).length;
+  while(cascades<10){
+   const counts=new Map();
+   board.forEach(s=>{if(!s.scatter)counts.set(s.file,(counts.get(s.file)||0)+1)});
+   const winningFiles=new Set([...counts].filter(([,count])=>count>=8).map(([file])=>file));
+   if(winningFiles.size===0)break;
+   cascades++;
+   let stageWin=0;
+   const winningIndexes=[];
+   board.forEach((s,index)=>{if(winningFiles.has(s.file))winningIndexes.push(index)});
+   winningFiles.forEach(file=>{const symbol=symbols.find(s=>s.file===file);const count=counts.get(file);stageWin+=bet*symbol.pay*(count>=12?2:1)});
+   totalWin+=stageWin;
+   winningIndexes.forEach(index=>grid.children[index]?.classList.add('win'));
+   message.textContent='Каскад '+cascades+' · выигрыш '+fmt(stageWin);
+   await sleep(520);
+   const oldNodes=[...grid.children];
+   const oldRects=oldNodes.map(node=>node.getBoundingClientRect());
+   const next=Array(30),nextNodes=Array(30),newIndexes=[];
+   for(let col=0;col<6;col++){
+    const survivors=[];
+    for(let row=4;row>=0;row--){
+     const index=row*6+col,item=board[index];
+     if(!winningFiles.has(item.file))survivors.unshift({item,node:oldNodes[index]});
+    }
+    const fresh=Array.from({length:5-survivors.length},pick);
+    const column=[...fresh.map(item=>({item,node:null})),...survivors];
+    for(let row=0;row<5;row++){
+     const index=row*6+col,entry=column[row];
+     next[index]=entry.item;
+     if(entry.node){nextNodes[index]=entry.node}else{nextNodes[index]=makeCell(entry.item,index);nextNodes[index].classList.add('falling');newIndexes.push(index)}
+    }
    }
-   const fresh=Array.from({length:5-survivors.length},pick);
-   const column=[...fresh.map(item=>({item,node:null})),...survivors];
-   for(let row=0;row<5;row++){
-    const index=row*6+col,entry=column[row];
-    next[index]=entry.item;
-    if(entry.node){nextNodes[index]=entry.node}else{nextNodes[index]=makeCell(entry.item,index);nextNodes[index].classList.add('falling');newIndexes.push(index)}
-   }
+   grid.replaceChildren(...nextNodes);
+   const newRects=[...grid.children].map(node=>node.getBoundingClientRect());
+   const oldIndexByNode=new Map(oldNodes.map((node,index)=>[node,index]));
+   grid.children.forEach((node,index)=>{
+    if(newIndexes.includes(index))return;
+    const oldIndex=oldIndexByNode.get(node);
+    if(oldIndex===undefined)return;
+    const delta=oldRects[oldIndex].top-newRects[index].top;
+    if(Math.abs(delta)>1){node.classList.add('shifted');node.style.transform='translateY('+delta+'px)';requestAnimationFrame(()=>{node.style.transform='translateY(0)'})}
+   });
+   board=next;
+   await sleep(650);
+   grid.querySelectorAll('.shifted').forEach(node=>{node.classList.remove('shifted');node.style.transform=''});
   }
-  // Reorder survivors without recreating them, so their identities and art persist.
-  grid.replaceChildren(...nextNodes);
-  const newRects=[...grid.children].map(node=>node.getBoundingClientRect());
-  grid.children.forEach((node,index)=>{
-   if(!newIndexes.includes(index)){
-   }
-  });
-  const oldIndexByNode=new Map(oldNodes.map((node,index)=>[node,index]));
-  grid.children.forEach((node,index)=>{
-   if(newIndexes.includes(index))return;
-   const oldIndex=oldIndexByNode.get(node),delta=oldRects[oldIndex].top-newRects[index].top;
-   if(Math.abs(delta)>1){node.classList.add('shifted');node.style.transform='translateY('+delta+'px)';requestAnimationFrame(()=>{node.style.transform='translateY(0)'})}
-  });
-  board=next;
-  await sleep(650);
-  grid.querySelectorAll('.shifted').forEach(node=>{node.classList.remove('shifted');node.style.transform=''});
+  balance+=totalWin;lastwin=totalWin;
+  const scatterNote=scatterCount>=4?' · '+scatterCount+' Scatter: бонусный режим добавим отдельно.':'';
+  if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades+scatterNote;
+  else if(scatterCount>=4)message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонусный режим появится в следующей версии.';
+  else message.textContent='Мимо! Лес сегодня вредничает.';
+ }catch(error){
+  console.error('Ошибка каскада:',error);
+  message.textContent='Каскад завершён с ошибкой. Нажми «КРУТИТЬ» ещё раз.';
+ }finally{
+  spinning=false;
+  update();
+  if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
  }
- balance+=totalWin;lastwin=totalWin;
- const scatterNote=scatterCount>=4?' · '+scatterCount+' Scatter: бонусный режим добавим отдельно.':'';
- if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades+scatterNote;
- else if(scatterCount>=4)message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонусный режим появится в следующей версии.';
- else message.textContent='Мимо! Лес сегодня вредничает.';
- spinning=false;update();
- if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
 }
 document.querySelector('#minus').onclick=()=>{bet=Math.max(1,bet-1);update()};
 document.querySelector('#plus').onclick=()=>{bet=Math.min(100,bet+1);update()};
