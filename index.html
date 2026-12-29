@@ -28,6 +28,8 @@ button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius
 <section class="panel">
  <div class="machine"><div class="grid" id="grid" aria-label="Игровое поле 6 на 5"></div></div>
  <div class="message" id="message" aria-live="polite">Баба Яга уже тасует удачу…</div>
+ <div id="bonusbar" class="stat" style="display:none;margin-top:10px;text-align:center"><small>БОНУС · ОСТАЛОСЬ СПИНОВ / МНОЖИТЕЛЬ / ВЫИГРЫШ</small><strong id="bonusinfo">15 · x2 · 0</strong></div>
+ <button class="spin" id="launchbonus" style="display:none;margin-top:10px">ЗАПУСТИТЬ БОНУС</button>
  <div class="controls">
   <div class="betbox"><button id="minus" aria-label="Уменьшить ставку">−</button><div class="betval"><small>СТАВКА</small><b id="bet">10</b></div><button id="plus" aria-label="Увеличить ставку">+</button></div>
   <button class="secondary" id="max">MAX BET</button>
@@ -53,12 +55,15 @@ const symbols=[
 ];
 const grid=document.querySelector('#grid'),balanceEl=document.querySelector('#balance'),lastwinEl=document.querySelector('#lastwin'),betEl=document.querySelector('#bet'),message=document.querySelector('#message'),spinBtn=document.querySelector('#spin'),autoBtn=document.querySelector('#auto');
 let balance=1000,bet=10,lastwin=0,spinning=false,auto=false,autoLeft=0;
+let bonusActive=false,bonusPending=false,bonusSpins=0,bonusMultiplier=2,bonusWin=0;
+const bonusBar=document.querySelector('#bonusbar'),bonusInfo=document.querySelector('#bonusinfo'),launchBonus=document.querySelector('#launchbonus');
+function updateBonus(){bonusBar.style.display=bonusActive?'block':'none';bonusInfo.textContent=bonusSpins+' · x'+bonusMultiplier+' · '+fmt(bonusWin);spinBtn.textContent=bonusActive?'БОНУСНЫЙ СПИН…':'КРУТИТЬ!';launchBonus.style.display=bonusPending?'block':'none';}
 const fmt=n=>Math.floor(n).toLocaleString('ru-RU');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function pick(){const total=symbols.reduce((sum,s)=>sum+s.weight,0);let r=Math.random()*total;for(const s of symbols){r-=s.weight;if(r<0)return s}return symbols[0]}
 function makeCell(s,index,falling=false){const d=document.createElement('div');d.className='cell'+(falling?' falling':'');if(falling){const row=Math.floor(index/6),col=index%6;d.style.animationDelay=(row*42+col*13)+'ms'}const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt=s.name;img.onerror=()=>{img.style.display='none';d.textContent='✦'};d.append(img);d.dataset.symbol=s.file;return d}
 function draw(items,falling=false){grid.replaceChildren(...items.map((s,index)=>makeCell(s,index,falling)))}
-function update(){balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;spinBtn.disabled=spinning||balance<bet;document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
+function update(){balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;spinBtn.disabled=spinning||bonusPending||(!bonusActive&&balance<bet);updateBonus();document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
 function weightedSpin(){return Array.from({length:30},pick)}
 async function revealScatterTease(board){
  const scatterIndexes=board.map((s,i)=>s.scatter?i:-1).filter(i=>i>=0);
@@ -79,15 +84,15 @@ async function revealScatterTease(board){
 }
 function play(){
  if(spinning)return;
- if(balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
- spinning=true;balance-=bet;lastwin=0;update();message.textContent='Барабаны шепчут…';
+ if(!bonusActive&&balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
+ spinning=true;if(!bonusActive)balance-=bet;else bonusSpins--;lastwin=0;update();message.textContent='Барабаны шепчут…';
  const finalBoard=weightedSpin();let ticks=0;
  const timer=setInterval(async()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);await revealScatterTease(finalBoard);finish(finalBoard)}},95);
 }
 async function finish(startBoard){
  let board=[...startBoard],totalWin=0,cascades=0;
+ const wasBonus=bonusActive;const scatterCount=board.filter(s=>s.scatter).length;
  try{
-  const scatterCount=board.filter(s=>s.scatter).length;
   while(cascades<30){
    const counts=new Map();
    board.forEach(s=>{if(!s.scatter)counts.set(s.file,(counts.get(s.file)||0)+1)});
@@ -100,10 +105,12 @@ async function finish(startBoard){
     const symbol=symbols.find(s=>s.file===file),count=counts.get(file);
     if(symbol)stageWin+=bet*symbol.pay*(count>=12?2:1);
    });
-   totalWin+=stageWin;
-   message.textContent='Каскад '+cascades+' · выигрыш '+fmt(stageWin);
+   const paidWin=wasBonus?stageWin*bonusMultiplier:stageWin;
+   totalWin+=paidWin;
+   message.textContent='Каскад '+cascades+' · x'+(wasBonus?bonusMultiplier:1)+' · выигрыш '+fmt(paidWin);
    const oldNodes=Array.from(grid.children);
    oldNodes.forEach((node,index)=>{if(winningFiles.has(board[index].file))node.classList.add('win')});
+   if(wasBonus)bonusMultiplier*=2;
    await sleep(520);
    const nextBoard=Array(30),nextNodes=Array(30);
    for(let col=0;col<6;col++){
@@ -133,26 +140,29 @@ async function finish(startBoard){
    board=nextBoard;
    await sleep(520);
   }
-  balance+=totalWin;lastwin=totalWin;
-  const scatterNote=scatterCount>=4?' · '+scatterCount+' Scatter: бонусный режим добавим отдельно.':'';
-  if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades+scatterNote;
-  else if(scatterCount>=4)message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонусный режим появится в следующей версии.';
-  else message.textContent='Мимо! Лес сегодня вредничает.';
+  balance+=totalWin;lastwin=totalWin;if(wasBonus)bonusWin+=totalWin;
+  if(!wasBonus&&scatterCount>=4){bonusPending=true;message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонус готов.';}
+  else if(wasBonus&&scatterCount>=3){bonusSpins+=5;message.textContent='Ретриггер! +5 бонусных спинов. Выигрыш: '+fmt(totalWin);}
+  else if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades;
+  else message.textContent=wasBonus?'Пустой спин. Множитель сохраняется x'+bonusMultiplier:'Мимо! Лес сегодня вредничает.';
  }catch(error){
   console.error('Ошибка каскада:',error);
   message.textContent='Ошибка каскада: '+(error&&error.message?error.message:'неизвестная ошибка');
  }finally{
   spinning=false;
+  if(wasBonus&&bonusSpins<=0){bonusActive=false;message.textContent='БОНУС ЗАВЕРШЁН! Итоговый выигрыш: '+fmt(bonusWin)+' · финальный множитель x'+bonusMultiplier;bonusBar.style.display='none';}
   update();
-  if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
+  if(bonusActive&&bonusSpins>0){setTimeout(play,650)}
+  else if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
  }
 }
 document.querySelector('#minus').onclick=()=>{bet=Math.max(1,bet-1);update()};
 document.querySelector('#plus').onclick=()=>{bet=Math.min(100,bet+1);update()};
 document.querySelector('#max').onclick=()=>{bet=Math.min(100,balance);update()};
 spinBtn.onclick=play;
+launchBonus.onclick=()=>{if(!bonusPending||spinning)return;bonusPending=false;bonusActive=true;bonusSpins=15;bonusMultiplier=2;bonusWin=0;update();message.textContent='Бонус запущен! 15 бесплатных спинов · множитель x2';setTimeout(play,700)};
 autoBtn.onclick=()=>{if(auto){auto=false;autoLeft=0;autoBtn.classList.remove('active');return}auto=true;autoLeft=10;autoBtn.classList.add('active');play()};
-document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;balance=1000;bet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin());message.textContent='Демо-баланс восстановлен. Удачи!';update()};
+document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;bonusActive=false;bonusPending=false;bonusSpins=0;bonusMultiplier=2;bonusWin=0;balance=1000;bet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin());message.textContent='Демо-баланс восстановлен. Удачи!';update()};
 symbols.forEach(s=>{const el=document.createElement('div');el.className='legend-item';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt='';const span=document.createElement('span');span.textContent=s.name;el.append(img,span);document.querySelector('#legend').append(el)});
 draw(weightedSpin());update();
 </script>
