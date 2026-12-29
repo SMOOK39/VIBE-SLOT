@@ -37,7 +37,7 @@ button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius
  </div>
 </section>
 <section class="panel"><p class="legend-title">СИМВОЛЫ ЗАЧАРОВАННОГО ЛЕСА</p><div class="legend" id="legend"></div></section>
-<p class="foot">Демонстрационный прототип. Только виртуальный баланс: нет денежных ставок, депозитов или выплат. Математика выплат, каскады, бонусный режим и серверная логика ещё не реализованы.</p>
+<p class="foot">Демонстрационный прототип. Только виртуальный баланс: нет денежных ставок, депозитов или выплат. Каскады и кластерные выигрыши работают в упрощённой демо-модели. RTP не откалиброван; бонусный режим и серверная логика ещё не реализованы.</p>
 </main>
 <script>
 const symbols=[
@@ -58,6 +58,51 @@ function pick(){let total=symbols.reduce((s,x)=>s+x.weight,0),r=Math.random()*to
 function makeCell(s){const d=document.createElement('div');d.className='cell';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt=s.name;img.onerror=()=>{img.style.display='none';d.textContent='✦'};d.append(img);d.dataset.symbol=s.file;return d}
 function draw(items){grid.replaceChildren(...items.map(makeCell))}
 function update(){balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;spinBtn.disabled=spinning||balance<bet;document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
+function weightedSpin(){return Array.from({length:30},pick)}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function play(){if(spinning||balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
+ spinning=true;balance-=bet;lastwin=0;update();message.textContent='Барабаны шепчут…';
+ const finalBoard=weightedSpin();let ticks=0;
+ const timer=setInterval(()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);draw(finalBoard);finish(finalBoard)}},95)
+}
+async function finish(startBoard){
+ let board=[...startBoard],totalWin=0,cascade=0,winFiles=new Set(),stageMessages=[];
+ const scatterCount=board.filter(s=>s.scatter).length;
+ while(cascade<10){
+  const counts=new Map();
+  board.forEach(s=>{if(!s.scatter)counts.set(s.file,(counts.get(s.file)||0)+1)});
+  const winners=new Set();
+  counts.forEach((count,file)=>{if(count>=8)winners.add(file)});
+  if(!winners.size)break;
+  cascade++;
+  let stageWin=0;
+  winners.forEach(file=>{const s=symbols.find(x=>x.file===file);const count=counts.get(file);stageWin+=bet*s.pay*(count>=12?2:1);winFiles.add(file)});
+  totalWin+=stageWin;
+  stageMessages.push('Каскад '+cascade+': '+fmt(stageWin));
+  [...grid.children].forEach(el=>{if(winners.has(el.dataset.symbol))el.classList.add('win')});
+  message.textContent='Каскад '+cascade+' · выигрыш '+fmt(stageWin);
+  await sleep(520);
+  // Remove all winning symbols simultaneously; each column collapses downward.
+  const next=Array(30);
+  for(let c=0;c<6;c++){
+   const survivors=[];
+   for(let r=4;r>=0;r--){const item=board[r*6+c];if(!winners.has(item.file))survivors.unshift(item)}
+   const empty=5-survivors.length;
+   const column=Array.from({length:empty},pick).concat(survivors);
+   for(let r=0;r<5;r++)next[r*6+c]=column[r];
+  }
+  board=next;draw(board);
+  await sleep(220);
+ }
+ balance+=totalWin;lastwin=totalWin;
+ const bonusText=scatterCount>=4?' · '+scatterCount+' Scatter: бонус будет добавлен отдельным этапом.':'';
+ if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascade+bonusText;
+ else if(scatterCount>=4)message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонусный режим появится в следующей версии.';
+ else message.textContent='Мимо! Лес сегодня вредничает.';
+ spinning=false;update();
+ if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
+}
+document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
 function weightedSpin(){return Array.from({length:30},pick)}
 function play(){if(spinning||balance<bet){message.textContent='Недостаточно демо-монет. Нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');return}
  spinning=true;balance-=bet;lastwin=0;update();message.textContent='Барабаны шепчут…';
