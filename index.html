@@ -33,7 +33,7 @@ button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius
  <button class="spin" id="launchbonus" style="display:none;margin-top:10px">ЗАПУСТИТЬ БОНУС</button>
  <div class="controls">
   <div class="betbox"><button id="minus" aria-label="Уменьшить ставку">−</button><div class="betval"><small>СТАВКА</small><b id="bet">10</b></div><button id="plus" aria-label="Увеличить ставку">+</button></div>
-  <button class="secondary" id="max">MAX BET</button><button class="secondary" id="speed">РЕЖИМ: МЕДЛЕННЫЙ</button>
+  <button class="secondary" id="max">MAX BET</button><button class="secondary" id="speed">РЕЖИМ: МЕДЛЕННЫЙ</button><button class="secondary" id="sound">ЗВУК: ВЫКЛ</button>
   <button class="spin" id="spin">КРУТИТЬ!</button>
   <button class="secondary" id="auto">АВТО ×10</button>
   <button class="secondary" id="reset">СБРОС ДЕМО</button>
@@ -60,6 +60,13 @@ const betValues=[5,10,25,50,100,200,500,1000];
 let balance=1000,bet=10,betIndex=1,activeBet=10,lastwin=0,spinning=false,auto=false,autoLeft=0;
 let bonusActive=false,bonusPending=false,bonusSpins=0,bonusMultiplier=2,bonusWin=0;
 let speedMode='slow';
+let audioCtx=null,soundOn=false,ambientNodes=[];
+function audioReady(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;audioCtx=new AC()}if(audioCtx.state==='suspended')audioCtx.resume();return true}
+function tone(freq,duration=.22,type='sine',volume=.035,slide=0){if(!soundOn||!audioReady())return;const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),now+duration);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(volume,now+.025);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration+.03)}
+function sfx(kind){if(!soundOn)return;const seq={spin:[[170,.18,'triangle',.04,-80],[110,.28,'sawtooth',.018,-35]],tick:[[520,.07,'sine',.018,100]],cascade:[[440,.16,'triangle',.035,180],[660,.2,'sine',.03,220]],scatter:[[660,.22,'sine',.045,240],[990,.34,'triangle',.035,180]],bonus:[[392,.3,'sine',.04,120],[523,.35,'sine',.04,160],[784,.55,'triangle',.035,200]],multiplier:[[520,.16,'triangle',.03,180],[780,.25,'sine',.035,260]],win:[[523,.18,'sine',.04,80],[659,.2,'sine',.04,100],[784,.3,'triangle',.045,140]]};(seq[kind]||[]).forEach((a,i)=>setTimeout(()=>tone(...a),i*115))}
+function startAmbient(){if(!soundOn||!audioReady()||ambientNodes.length)return;[130.81,164.81,196].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();o.type='sine';o.frequency.value=f;lfo.frequency.value=.07+i*.025;lg.gain.value=.006; lfo.connect(lg);lg.connect(g.gain);g.gain.value=.012;o.connect(g);g.connect(audioCtx.destination);o.start();lfo.start();ambientNodes.push(o,g,lfo,lg)})}
+function stopAmbient(){ambientNodes.forEach(n=>{try{if(n.stop)n.stop()}catch(e){}});ambientNodes=[]}
+function toggleSound(){soundOn=!soundOn;if(soundOn){audioReady();startAmbient();document.querySelector('#sound').textContent='ЗВУК: ВКЛ';document.querySelector('#sound').classList.add('active');sfx('bonus')}else{stopAmbient();document.querySelector('#sound').textContent='ЗВУК: ВЫКЛ';document.querySelector('#sound').classList.remove('active')}}
 const winOverlay=document.querySelector('#winoverlay'),winAmount=document.querySelector('#winamount'),winLabel=document.querySelector('#winlabel');
 function wait(ms){return sleep(speedMode==='fast'?Math.max(35,Math.round(ms*.45)):ms)}
 function showWinPopup(amount,label){winAmount.textContent=fmt(amount)+' монет';winLabel.textContent=label;winOverlay.classList.add('show')}
@@ -89,6 +96,7 @@ function update(){
  document.querySelector('#plus').disabled=locked||betIndex===betValues.length-1;
  document.querySelector('#max').disabled=locked;
  autoBtn.disabled=locked;
+ document.querySelector('#sound').disabled=locked;
  document.querySelector('#reset').disabled=locked;
  launchBonus.disabled=spinning||!bonusPending;
 }
@@ -101,7 +109,7 @@ async function revealScatterTease(board){
   if(scatterSet.has(index)){const cell=makeCell(s,index);cell.classList.add('scatter-glow');return cell}
   const cell=document.createElement('div');cell.className='cell suspense';cell.dataset.index=index;return cell;
  }));
- message.textContent='Три Scatter! Что скрывает лес?..';
+ message.textContent='Три Scatter! Что скрывает лес?..';sfx('scatter');
  await wait(420);
  const revealOrder=board.map((s,i)=>i).filter(i=>!scatterSet.has(i));
  for(const index of revealOrder){
@@ -113,7 +121,7 @@ async function revealScatterTease(board){
 function play(){
  if(spinning)return;
  if(!bonusActive&&balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
- spinning=true;if(!bonusActive){activeBet=bet;balance-=activeBet}else bonusSpins--;lastwin=0;update();message.textContent='Барабаны шепчут…';
+ spinning=true;if(!bonusActive){activeBet=bet;balance-=activeBet}else bonusSpins--;lastwin=0;update();message.textContent='Барабаны шепчут…';sfx('spin');
  const finalBoard=weightedSpin(bonusActive);let ticks=0;
  const timer=setInterval(async()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);await revealScatterTease(finalBoard);finish(finalBoard)}},speedMode==='fast'?45:135);
 }
@@ -138,7 +146,7 @@ async function finish(startBoard){
    message.textContent='Каскад '+cascades+' · x'+(wasBonus?bonusMultiplier:1)+' · выигрыш '+fmt(paidWin);
    const oldNodes=Array.from(grid.children);
    oldNodes.forEach((node,index)=>{if(winningFiles.has(board[index].file))node.classList.add('win')});
-   if(wasBonus)bonusMultiplier=Math.min(512,bonusMultiplier*2);
+   if(wasBonus){bonusMultiplier=Math.min(512,bonusMultiplier*2);sfx('multiplier')}
    await wait(520);
    const nextBoard=Array(30),nextNodes=Array(30);
    for(let col=0;col<6;col++){
@@ -172,9 +180,9 @@ async function finish(startBoard){
    await wait(520);
   }
   if(wasBonus){bonusWin+=totalWin;lastwin=bonusWin;}else{balance+=totalWin;lastwin=totalWin;}
-  if(!wasBonus&&scatterCount>=4){bonusPending=true;message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонус готов.';}
+  if(!wasBonus&&scatterCount>=4){sfx('bonus');bonusPending=true;message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонус готов.';}
   else if(wasBonus&&scatterCount>=3){bonusSpins+=5;message.textContent='Ретриггер! +5 бонусных спинов. Выигрыш: '+fmt(totalWin);}
-  else if(totalWin>0)message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades;
+  else if(totalWin>0){sfx('win');message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades;}
   else message.textContent=wasBonus?'Пустой спин. Множитель сохраняется x'+bonusMultiplier:'Мимо! Лес сегодня вредничает.';
  }catch(error){
   console.error('Ошибка каскада:',error);
@@ -184,20 +192,21 @@ async function finish(startBoard){
   if(wasBonus&&bonusSpins<=0){
    bonusActive=false;balance+=bonusWin;lastwin=bonusWin;
    message.textContent='БОНУС ЗАВЕРШЁН! Итоговый выигрыш: '+fmt(bonusWin)+' · финальный множитель x'+bonusMultiplier;
-   bonusBar.style.display='none';showWinPopup(bonusWin,'Бонус завершён · множитель x'+bonusMultiplier);
+   bonusBar.style.display='none';if(bonusWin>0)sfx('win');showWinPopup(bonusWin,'Бонус завершён · множитель x'+bonusMultiplier);
   }
   update();
   if(bonusActive&&bonusSpins>0){setTimeout(play,650)}
   else if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
  }
 }
+document.querySelector('#sound').onclick=toggleSound;
 document.querySelector('#speed').onclick=()=>{speedMode=speedMode==='slow'?'fast':'slow';document.body.classList.toggle('fast-mode',speedMode==='fast');document.body.classList.toggle('slow-mode',speedMode==='slow');document.querySelector('#speed').textContent='РЕЖИМ: '+(speedMode==='slow'?'МЕДЛЕННЫЙ':'БЫСТРЫЙ');};
 document.querySelector('#winclose').onclick=()=>winOverlay.classList.remove('show');
 document.querySelector('#minus').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=Math.max(0,betIndex-1);bet=betValues[betIndex];update()};
 document.querySelector('#plus').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=Math.min(betValues.length-1,betIndex+1);bet=betValues[betIndex];update()};
 document.querySelector('#max').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=betValues.length-1;while(betIndex>0&&betValues[betIndex]>balance)betIndex--;bet=betValues[betIndex];update()};
 spinBtn.onclick=play;
-launchBonus.onclick=()=>{if(!bonusPending||spinning)return;bonusPending=false;bonusActive=true;bonusSpins=15;bonusMultiplier=2;bonusWin=0;update();message.textContent='Бонус запущен! 15 бесплатных спинов · множитель x2';setTimeout(play,700)};
+launchBonus.onclick=()=>{if(!bonusPending||spinning)return;bonusPending=false;bonusActive=true;bonusSpins=15;sfx('bonus');bonusMultiplier=2;bonusWin=0;update();message.textContent='Бонус запущен! 15 бесплатных спинов · множитель x2';setTimeout(play,700)};
 autoBtn.onclick=()=>{if(auto){auto=false;autoLeft=0;autoBtn.classList.remove('active');return}auto=true;autoLeft=10;autoBtn.classList.add('active');play()};
 document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;bonusActive=false;bonusPending=false;bonusSpins=0;bonusMultiplier=2;bonusWin=0;balance=1000;bet=10;betIndex=1;activeBet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin(false));winOverlay.classList.remove('show');message.textContent='Демо-баланс восстановлен. Удачи!';update()};
 symbols.forEach(s=>{const el=document.createElement('div');el.className='legend-item';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt='';const span=document.createElement('span');span.textContent=s.name;el.append(img,span);document.querySelector('#legend').append(el)});
