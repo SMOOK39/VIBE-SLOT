@@ -190,7 +190,7 @@ async function finish(startBoard){
    }
    // Reuse survivor DOM nodes. Only newly spawned symbols animate into the cleared spaces.
    grid.replaceChildren(...nextNodes);
-   if(freshCount>0)sfx('fall');
+   if(nextNodes.some(node=>node.classList.contains('falling')))sfx('fall');
    board=nextBoard;
    await wait(520);
   }
