@@ -1,1 +1,87 @@
-
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#160d24">
+<title>VIBE SLOT — Demo</title>
+<style>
+:root{color-scheme:dark;--bg:#120b1d;--panel:#21152f;--gold:#ffd36a;--pink:#ff5b91;--muted:#bcaecb;--line:#513965}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#57336e 0,#21142f 42%,#100917 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.app{width:min(100%,760px);margin:auto;padding:18px 14px 34px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-weight:1000;font-size:clamp(25px,7vw,40px);letter-spacing:2px;color:var(--gold);text-shadow:0 3px 0 #7b3b20,0 0 22px #ffca6570}.tag{font-size:11px;color:var(--muted);letter-spacing:2px;text-align:right}
+.panel{background:linear-gradient(145deg,#2c1b3d,#1a1027);border:1px solid #68477d;border-radius:20px;box-shadow:0 12px 35px #0007;padding:14px;margin-bottom:14px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#130c1e;border:1px solid var(--line);border-radius:13px;padding:10px}.stat small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}.stat strong{font-size:23px;color:var(--gold);font-variant-numeric:tabular-nums}
+.machine{padding:12px;background:linear-gradient(180deg,#100a18,#2c193b);border:2px solid #9a6aab;border-radius:18px;box-shadow:inset 0 0 22px #0009,0 0 22px #c45cff20}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.cell{aspect-ratio:1/1;min-width:0;background:linear-gradient(145deg,#f9e9ff,#c7a8d7);border:2px solid #fff9;border-radius:10px;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -5px 8px #4c286055}.cell img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 3px 2px #321b3c70)}.cell.win{outline:3px solid var(--gold);background:#fff0b8;animation:pulse .55s infinite alternate}@keyframes pulse{to{transform:scale(.94);filter:brightness(1.2)}}
+.message{min-height:28px;text-align:center;color:var(--gold);font-weight:800;margin:10px 0 0;font-size:14px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.betbox{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#130c1e;border:1px solid var(--line);border-radius:13px;padding:8px 10px}.betbox button{width:34px;height:34px;border:0;border-radius:9px;background:#49305d;color:#fff;font-size:20px}.betval{text-align:center;flex:1}.betval small{display:block;color:var(--muted);font-size:10px}.betval b{color:var(--gold);font-size:18px}
+button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius:15px;padding:15px;background:linear-gradient(180deg,#ffe28d,#ffad43);color:#381b18;font-weight:1000;font-size:22px;letter-spacing:1px;box-shadow:0 5px 0 #a85b25}.spin:disabled{opacity:.55}.secondary{border:1px solid #76518b;border-radius:12px;background:#38234a;color:#fff;padding:11px;font-weight:750}.secondary.active{background:#6b315e;border-color:var(--pink)}.foot{color:#a99ab6;font-size:11px;text-align:center;line-height:1.5;margin:16px 6px}.legend-title{font-size:12px;color:var(--muted);letter-spacing:1px;margin:0 0 9px}.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.legend-item{display:flex;align-items:center;gap:7px;background:#160e21;border-radius:10px;padding:6px;font-size:11px;color:#e7dced}.legend-item img{width:34px;height:34px;object-fit:contain}.legend-item span{min-width:0}
+@media(min-width:560px){.app{padding-top:28px}.panel{padding:18px}.machine{padding:16px}.grid{gap:9px}.cell{border-radius:13px}.legend{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top"><div class="brand">VIBE SLOT</div><div class="tag">ЗАЧАРОВАННЫЙ ЛЕС<br>DEMO EDITION</div></header>
+<section class="panel stats">
+ <div class="stat"><small>Демо-баланс</small><strong id="balance">1 000</strong></div>
+ <div class="stat"><small>Последний выигрыш</small><strong id="lastwin">0</strong></div>
+</section>
+<section class="panel">
+ <div class="machine"><div class="grid" id="grid" aria-label="Игровое поле 6 на 5"></div></div>
+ <div class="message" id="message" aria-live="polite">Баба Яга уже тасует удачу…</div>
+ <div class="controls">
+  <div class="betbox"><button id="minus" aria-label="Уменьшить ставку">−</button><div class="betval"><small>СТАВКА</small><b id="bet">10</b></div><button id="plus" aria-label="Увеличить ставку">+</button></div>
+  <button class="secondary" id="max">MAX BET</button>
+  <button class="spin" id="spin">КРУТИТЬ!</button>
+  <button class="secondary" id="auto">АВТО ×10</button>
+  <button class="secondary" id="reset">СБРОС ДЕМО</button>
+ </div>
+</section>
+<section class="panel"><p class="legend-title">СИМВОЛЫ ЗАЧАРОВАННОГО ЛЕСА</p><div class="legend" id="legend"></div></section>
+<p class="foot">Демонстрационный прототип. Только виртуальный баланс: нет денежных ставок, депозитов или выплат. Математика выплат, каскады, бонусный режим и серверная логика ещё не реализованы.</p>
+</main>
+<script>
+const symbols=[
+ {file:'01_cauldron.png',name:'Котёл',weight:13,pay:2},
+ {file:'02_broom.png',name:'Метла',weight:15,pay:1.6},
+ {file:'03_chicken_leg_hut.png',name:'Избушка',weight:12,pay:2.4},
+ {file:'04_green_potion.png',name:'Зелье',weight:14,pay:1.8},
+ {file:'05_black_cat.png',name:'Чёрный кот',weight:13,pay:2.2},
+ {file:'06_fly_agaric.png',name:'Мухомор',weight:12,pay:2.8},
+ {file:'07_koschei_egg.png',name:'Яйцо Кощея',weight:10,pay:4},
+ {file:'08_magic_mirror.png',name:'Волшебное зеркало',weight:8,pay:5},
+ {file:'09_baba_yaga_scatter.png',name:'Баба Яга · Scatter',weight:3,pay:0,scatter:true}
+];
+const grid=document.querySelector('#grid'),balanceEl=document.querySelector('#balance'),lastwinEl=document.querySelector('#lastwin'),betEl=document.querySelector('#bet'),message=document.querySelector('#message'),spinBtn=document.querySelector('#spin'),autoBtn=document.querySelector('#auto');
+let balance=1000,bet=10,lastwin=0,spinning=false,auto=false,autoLeft=0;
+const fmt=n=>Math.floor(n).toLocaleString('ru-RU');
+function pick(){let total=symbols.reduce((s,x)=>s+x.weight,0),r=Math.random()*total;for(const x of symbols){r-=x.weight;if(r<0)return x}return symbols[0]}
+function makeCell(s){const d=document.createElement('div');d.className='cell';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt=s.name;img.onerror=()=>{img.style.display='none';d.textContent='✦'};d.append(img);d.dataset.symbol=s.file;return d}
+function draw(items){grid.replaceChildren(...items.map(makeCell))}
+function update(){balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;spinBtn.disabled=spinning||balance<bet;document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
+function weightedSpin(){return Array.from({length:30},pick)}
+function play(){if(spinning||balance<bet){message.textContent='Недостаточно демо-монет. Нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');return}
+ spinning=true;balance-=bet;lastwin=0;update();message.textContent='Барабаны шепчут…';
+ const items=weightedSpin();draw(items);let ticks=0;
+ const timer=setInterval(()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);finish(items)}},95)
+}
+function finish(items){const counts=new Map();items.forEach(s=>{if(!s.scatter)counts.set(s.file,(counts.get(s.file)||0)+1)});let win=0,winners=[];
+ counts.forEach((count,file)=>{if(count>=8){const s=symbols.find(x=>x.file===file);win+=bet*s.pay*(count>=12?2:1);winners.push(file)}});
+ const scatters=items.filter(s=>s.scatter).length;
+ if(scatters>=4)message.textContent='Баба Яга собрала '+scatters+' Scatter! Бонусный режим появится в следующей версии.';
+ else if(win>0)message.textContent='Есть выигрыш! Символы: '+winners.length+' · '+fmt(win)+' монет';
+ else message.textContent='Мимо! Лес сегодня вредничает.';
+ [...grid.children].forEach(el=>{if(winners.includes(el.dataset.symbol))el.classList.add('win')});
+ balance+=win;lastwin=win;spinning=false;update();
+ if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
+}
+document.querySelector('#minus').onclick=()=>{bet=Math.max(1,bet-1);update()};
+document.querySelector('#plus').onclick=()=>{bet=Math.min(100,bet+1);update()};
+document.querySelector('#max').onclick=()=>{bet=Math.min(100,balance);update()};
+spinBtn.onclick=play;
+autoBtn.onclick=()=>{if(auto){auto=false;autoLeft=0;autoBtn.classList.remove('active');return}auto=true;autoLeft=10;autoBtn.classList.add('active');play()};
+document.querySelector('#reset').onclick=()=>{auto=false;autoLeft=0;spinning=false;balance=1000;bet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin());message.textContent='Демо-баланс восстановлен. Удачи!';update()};
+symbols.forEach(s=>{const el=document.createElement('div');el.className='legend-item';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt='';const span=document.createElement('span');span.textContent=s.name;el.append(img,span);document.querySelector('#legend').append(el)});
+draw(weightedSpin());update();
+</script>
+</body>
+</html>
