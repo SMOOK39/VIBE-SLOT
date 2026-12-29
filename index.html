@@ -122,7 +122,7 @@ async function finish(startBoard){
    grid.replaceChildren(...nextNodes);
    const newRects=[...grid.children].map(node=>node.getBoundingClientRect());
    const oldIndexByNode=new Map(oldNodes.map((node,index)=>[node,index]));
-   grid.children.forEach((node,index)=>{
+   [...grid.children].forEach((node,index)=>{
     if(newIndexes.includes(index))return;
     const oldIndex=oldIndexByNode.get(node);
     if(oldIndex===undefined)return;
