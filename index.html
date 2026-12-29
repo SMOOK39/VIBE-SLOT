@@ -44,7 +44,7 @@ button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius
 <p class="foot">Демонстрационный прототип. Только виртуальный баланс: нет денежных ставок, депозитов или выплат. Каскады и кластерные выигрыши работают в упрощённой демо-модели. RTP не откалиброван; серверная логика ещё не реализована.</p>
 </main>
 <div class="win-overlay" id="winoverlay"><div class="win-card"><h2>ВЫИГРЫШ!</h2><div id="winlabel">Бонус завершён</div><strong id="winamount">0</strong><button class="secondary" id="winclose">ЗАБРАТЬ ВЫИГРЫШ</button></div></div>
-<script>
+<div class="audio-modal" id="audiomodal"><div class="audio-card"><h2>ЗВУКИ ЗАЧАРОВАННОГО ЛЕСА</h2><label class="audio-row">Игровые звуковые эффекты <input id="sfx-toggle" type="checkbox" checked></label><label class="audio-row">Фоновая сказочная музыка <input id="music-toggle" type="checkbox" checked></label><button class="secondary" id="audio-close">ГОТОВО</button></div></div>\n<script>
 const symbols=[
  {file:'01_cauldron.png',name:'Котёл',weight:13,pay:2},
  {file:'02_broom.png',name:'Метла',weight:15,pay:1.6},
@@ -203,7 +203,7 @@ async function finish(startBoard){
    board=nextBoard;
    await wait(520);
   }
-  if(wasBonus){bonusWin+=totalWin;lastwin=bonusWin;}else{balance+=totalWin;lastwin=totalWin;}
+  const finalScatterCount=board.filter(s=>s.scatter).length;\n  const scatterCount=Math.max(initialScatterCount,finalScatterCount);\n  if(wasBonus){bonusWin+=totalWin;lastwin=bonusWin;}else{balance+=totalWin;lastwin=totalWin;}
   if(!wasBonus&&scatterCount>=4){stopScatterTension();sfx('bonus');bonusPending=true;message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонус готов.';}
   else if(wasBonus&&scatterCount>=3){bonusSpins+=5;message.textContent='Ретриггер! +5 бонусных спинов. Выигрыш: '+fmt(totalWin);}
   else if(totalWin>0){sfx(totalWin>=activeBet*20?'bigwin':'win');message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades;}
