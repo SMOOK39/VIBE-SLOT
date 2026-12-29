@@ -11,7 +11,7 @@
 .app{width:min(100%,760px);margin:auto;padding:18px 14px 34px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-weight:1000;font-size:clamp(25px,7vw,40px);letter-spacing:2px;color:var(--gold);text-shadow:0 3px 0 #7b3b20,0 0 22px #ffca6570}.tag{font-size:11px;color:var(--muted);letter-spacing:2px;text-align:right}
 .panel{background:linear-gradient(145deg,#2c1b3d,#1a1027);border:1px solid #68477d;border-radius:20px;box-shadow:0 12px 35px #0007;padding:14px;margin-bottom:14px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#130c1e;border:1px solid var(--line);border-radius:13px;padding:10px}.stat small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}.stat strong{font-size:23px;color:var(--gold);font-variant-numeric:tabular-nums}
 .machine{padding:12px;background:linear-gradient(180deg,#100a18,#2c193b);border:2px solid #9a6aab;border-radius:18px;box-shadow:inset 0 0 22px #0009,0 0 22px #c45cff20}
-.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.cell{aspect-ratio:1/1;min-width:0;background:linear-gradient(145deg,#f9e9ff,#c7a8d7);border:2px solid #fff9;border-radius:10px;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -5px 8px #4c286055}.cell img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 3px 2px #321b3c70)}.cell.falling{animation:fall-in .48s cubic-bezier(.18,.72,.28,1) both}.cell.win{outline:3px solid var(--gold);background:#fff0b8;animation:pulse .55s infinite alternate}@keyframes fall-in{0%{transform:translateY(-155%) scale(.94);opacity:.25;filter:blur(2px)}72%{transform:translateY(5%) scale(1.015);opacity:1;filter:blur(0)}100%{transform:translateY(0) scale(1);opacity:1;filter:blur(0)}}@keyframes pulse{to{transform:scale(.94);filter:brightness(1.2)}}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.cell{aspect-ratio:1/1;min-width:0;background:linear-gradient(145deg,#f9e9ff,#c7a8d7);border:2px solid #fff9;border-radius:10px;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -5px 8px #4c286055}.cell img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 3px 2px #321b3c70)}.cell.scatter-glow{background:radial-gradient(circle,#fff6b8 0%,#ffcf55 48%,#a94e31 100%);border:2px solid #fff0a0;box-shadow:0 0 9px #ffd45a,0 0 20px #ff9f35,inset 0 0 12px #fff4b0;animation:scatter-pulse .65s infinite alternate}.cell.suspense{background:linear-gradient(145deg,#65447b,#24132f);border:2px solid #d5a5ff;box-shadow:inset 0 0 14px #0009}.cell.reveal{animation:reveal-cell .32s cubic-bezier(.15,.8,.25,1) both}.cell.falling{animation:fall-in .48s cubic-bezier(.18,.72,.28,1) both}.cell.win{outline:3px solid var(--gold);background:#fff0b8;animation:pulse .55s infinite alternate}@keyframes fall-in{0%{transform:translateY(-155%) scale(.94);opacity:.25;filter:blur(2px)}72%{transform:translateY(5%) scale(1.015);opacity:1;filter:blur(0)}100%{transform:translateY(0) scale(1);opacity:1;filter:blur(0)}}@keyframes scatter-pulse{to{filter:brightness(1.28);transform:scale(1.035);box-shadow:0 0 14px #ffe47a,0 0 27px #ff9f35,inset 0 0 16px #fff4b0}}@keyframes reveal-cell{0%{transform:translateY(-18px) scale(.82);opacity:0;filter:blur(4px)}70%{transform:translateY(3px) scale(1.04);opacity:1;filter:blur(0)}100%{transform:translateY(0) scale(1);opacity:1}}@keyframes pulse{to{transform:scale(.94);filter:brightness(1.2)}}
 .message{min-height:28px;text-align:center;color:var(--gold);font-weight:800;margin:10px 0 0;font-size:14px}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.betbox{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#130c1e;border:1px solid var(--line);border-radius:13px;padding:8px 10px}.betbox button{width:34px;height:34px;border:0;border-radius:9px;background:#49305d;color:#fff;font-size:20px}.betval{text-align:center;flex:1}.betval small{display:block;color:var(--muted);font-size:10px}.betval b{color:var(--gold);font-size:18px}
 button{font:inherit;cursor:pointer}.spin{grid-column:1/-1;border:0;border-radius:15px;padding:15px;background:linear-gradient(180deg,#ffe28d,#ffad43);color:#381b18;font-weight:1000;font-size:22px;letter-spacing:1px;box-shadow:0 5px 0 #a85b25}.spin:disabled{opacity:.55}.secondary{border:1px solid #76518b;border-radius:12px;background:#38234a;color:#fff;padding:11px;font-weight:750}.secondary.active{background:#6b315e;border-color:var(--pink)}.foot{color:#a99ab6;font-size:11px;text-align:center;line-height:1.5;margin:16px 6px}.legend-title{font-size:12px;color:var(--muted);letter-spacing:1px;margin:0 0 9px}.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.legend-item{display:flex;align-items:center;gap:7px;background:#160e21;border-radius:10px;padding:6px;font-size:11px;color:#e7dced}.legend-item img{width:34px;height:34px;object-fit:contain}.legend-item span{min-width:0}
@@ -60,12 +60,29 @@ function makeCell(s,index,falling=false){const d=document.createElement('div');d
 function draw(items,falling=false){grid.replaceChildren(...items.map((s,index)=>makeCell(s,index,falling)))}
 function update(){balanceEl.textContent=fmt(balance);lastwinEl.textContent=fmt(lastwin);betEl.textContent=bet;spinBtn.disabled=spinning||balance<bet;document.querySelector('#minus').disabled=spinning;document.querySelector('#plus').disabled=spinning}
 function weightedSpin(){return Array.from({length:30},pick)}
+async function revealScatterTease(board){
+ const scatterIndexes=board.map((s,i)=>s.scatter?i:-1).filter(i=>i>=0);
+ if(scatterIndexes.length<3){draw(board);return}
+ const scatterSet=new Set(scatterIndexes);
+ grid.replaceChildren(...board.map((s,index)=>{
+  if(scatterSet.has(index)){const cell=makeCell(s,index);cell.classList.add('scatter-glow');return cell}
+  const cell=document.createElement('div');cell.className='cell suspense';cell.dataset.index=index;return cell;
+ }));
+ message.textContent='Три Scatter! Что скрывает лес?..';
+ await sleep(420);
+ const revealOrder=board.map((s,i)=>i).filter(i=>!scatterSet.has(i));
+ for(const index of revealOrder){
+  const cell=makeCell(board[index],index);cell.classList.add('reveal');grid.replaceChild(cell,grid.children[index]);
+  await sleep(105);
+ }
+ await sleep(260);
+}
 function play(){
  if(spinning)return;
  if(balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
  spinning=true;balance-=bet;lastwin=0;update();message.textContent='Барабаны шепчут…';
  const finalBoard=weightedSpin();let ticks=0;
- const timer=setInterval(()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);draw(finalBoard);finish(finalBoard)}},95);
+ const timer=setInterval(async()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);await revealScatterTease(finalBoard);finish(finalBoard)}},95);
 }
 async function finish(startBoard){
  let board=[...startBoard],totalWin=0,cascades=0;
