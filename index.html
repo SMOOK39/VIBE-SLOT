@@ -184,7 +184,7 @@ body{background:radial-gradient(ellipse at 50% 20%,#252827 0,#101211 60%,#030404
  <button class="spin" id="launchbonus" style="display:none;margin-top:10px">ЗАПУСТИТЬ БОНУС</button>
  <div class="controls">
   <div class="betbox"><button id="minus" aria-label="Уменьшить ставку">−</button><div class="betval"><small>СТАВКА</small><b id="bet">10</b></div><button id="plus" aria-label="Увеличить ставку">+</button></div>
-  <button class="secondary" id="max">MAX BET</button><button class="secondary" id="speed">РЕЖИМ: МЕДЛЕННЫЙ</button><button class="secondary" id="sound">ЗВУК: ВЫКЛ</button>
+  <button class="secondary" id="max">MAX BET</button><button class="secondary" id="speed">РЕЖИМ: МЕДЛЕННЫЙ</button><button class="secondary" id="info">ИНФО / ЗВУК</button>
   <button class="spin" id="spin">СТАРТ</button>
   <button class="secondary" id="auto">АВТО ×10</button>
   <button class="secondary" id="reset">СБРОС ДЕМО</button>
@@ -194,7 +194,24 @@ body{background:radial-gradient(ellipse at 50% 20%,#252827 0,#101211 60%,#030404
 <p class="foot">Демонстрационный прототип. Только виртуальный баланс: нет денежных ставок, депозитов или выплат. Каскады и кластерные выигрыши работают в упрощённой демо-модели. RTP не откалиброван; серверная логика ещё не реализована.</p>
 </main>
 <div class="win-overlay" id="winoverlay"><div class="win-card"><h2>ВЫИГРЫШ!</h2><div id="winlabel">Бонус завершён</div><strong id="winamount">0</strong><button class="secondary" id="winclose">ЗАБРАТЬ ВЫИГРЫШ</button></div></div>
-<div class="audio-modal" id="audiomodal"><div class="audio-card"><h2>ЗВУКИ ЗАЧАРОВАННОГО ЛЕСА</h2><label class="audio-row">Игровые звуковые эффекты <input id="sfx-toggle" type="checkbox" checked></label><label class="audio-row">Фоновая сказочная музыка <input id="music-toggle" type="checkbox" checked></label><button class="secondary" id="audio-close">ГОТОВО</button></div></div>
+<div class="audio-modal" id="audiomodal"><div class="audio-card info-card">
+ <h2>ИНФОРМАЦИЯ ОБ ИГРЕ</h2>
+ <div class="info-scroll">
+  <h3>КАК ИГРАТЬ</h3>
+  <p>Игровое поле — 6 колонок × 5 рядов. Выбери ставку и нажми «СТАРТ».</p>
+  <h3>ВЫИГРЫШИ И КАСКАДЫ</h3>
+  <p>8 или больше одинаковых обычных символов в любом месте поля образуют выигрыш. Соседство символов не требуется. Все выигрышные группы оплачиваются одновременно. Выигравшие символы исчезают, остальные падают вниз, сверху появляются новые. Каскады продолжаются, пока появляются выигрыши.</p>
+  <h3>БОНУС БЕСПЛАТНЫХ СПИНОВ</h3>
+  <p>4 символа Scatter запускают 15 бесплатных спинов. Во время бонуса 3 или больше Scatter добавляют ещё 5 спинов. Бонус начинается с множителем x2. После каждой выигрышной волны каскада множитель удваивается, максимум — x512. Множитель сохраняется на протяжении всего бонуса.</p>
+  <h3>УПРАВЛЕНИЕ</h3>
+  <p>«−» и «+» меняют ставку. MAX BET выбирает максимальную доступную ставку. Режим переключает скорость анимации. АВТО ×10 запускает до 10 автоматических спинов. СБРОС ДЕМО восстанавливает виртуальный баланс.</p>
+  <h3>ЗВУК</h3>
+  <label class="audio-row">Игровые звуковые эффекты <input id="sfx-toggle" type="checkbox" checked></label>
+  <label class="audio-row">Фоновая музыка <input id="music-toggle" type="checkbox" checked></label>
+  <p class="info-note">Это демонстрационный прототип. Используются только виртуальные монеты — реальных денежных ставок, депозитов и выплат нет. Математика RTP пока не откалибрована.</p>
+ </div>
+ <button class="secondary" id="audio-close">ЗАКРЫТЬ</button>
+</div></div>
 <script>
 const symbols=[
  {file:'01_cauldron.png',name:'Котёл',weight:13,pay:2},
@@ -246,7 +263,7 @@ function startAmbient(){if(!musicOn||!audioReady()||ambientNodes.length)return;
 }
 function stopAmbient(){if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null}ambientNodes.forEach(n=>{try{if(n.stop)n.stop()}catch(e){}});ambientNodes=[]}
 function openAudio(){document.querySelector('#audiomodal').classList.add('show');document.querySelector('#sfx-toggle').checked=sfxOn;document.querySelector('#music-toggle').checked=musicOn}
-function refreshAudioButton(){const enabled=sfxOn||musicOn;document.querySelector('#sound').textContent=enabled?'ЗВУК: ВКЛ':'ЗВУК: ВЫКЛ';document.querySelector('#sound').classList.toggle('active',enabled)}
+function refreshAudioButton(){const enabled=sfxOn||musicOn;document.querySelector('#info').classList.toggle('active',enabled)}
 function setMusic(value){musicOn=value;if(musicOn){audioReady();startAmbient()}else stopAmbient();refreshAudioButton()}
 function setSfx(value){sfxOn=value;if(!sfxOn)stopScatterTension();else audioReady();refreshAudioButton()}
 const winOverlay=document.querySelector('#winoverlay'),winAmount=document.querySelector('#winamount'),winLabel=document.querySelector('#winlabel');
@@ -278,7 +295,7 @@ function update(){
  document.querySelector('#plus').disabled=locked||betIndex===betValues.length-1;
  document.querySelector('#max').disabled=locked;
  autoBtn.disabled=locked;
- document.querySelector('#sound').disabled=locked;
+ 
  document.querySelector('#reset').disabled=locked;
  launchBonus.disabled=spinning||!bonusPending;
 }
@@ -385,11 +402,11 @@ async function finish(startBoard){
   else if(auto&&autoLeft>0&&balance>=bet){autoLeft--;setTimeout(play,450)}else{auto=false;autoLeft=0;autoBtn.classList.remove('active');update()}
  }
 }
-document.querySelector('#sound').onclick=openAudio;
+document.querySelector('#info').onclick=openAudio;
 document.querySelector('#sfx-toggle').onchange=e=>setSfx(e.target.checked);
 document.querySelector('#music-toggle').onchange=e=>setMusic(e.target.checked);
 document.querySelector('#audio-close').onclick=()=>document.querySelector('#audiomodal').classList.remove('show');
-document.querySelectorAll('button').forEach(btn=>{if(btn.id!=='sound')btn.addEventListener('click',()=>sfx('click'))});
+document.querySelectorAll('button').forEach(btn=>{if(btn.id!=='info')btn.addEventListener('click',()=>sfx('click'))});
 document.querySelector('#speed').onclick=()=>{speedMode=speedMode==='slow'?'fast':'slow';document.body.classList.toggle('fast-mode',speedMode==='fast');document.body.classList.toggle('slow-mode',speedMode==='slow');document.querySelector('#speed').textContent='РЕЖИМ: '+(speedMode==='slow'?'МЕДЛЕННЫЙ':'БЫСТРЫЙ');};
 document.querySelector('#winclose').onclick=()=>winOverlay.classList.remove('show');
 document.querySelector('#minus').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=Math.max(0,betIndex-1);bet=betValues[betIndex];update()};
@@ -404,3 +421,14 @@ document.body.classList.add('slow-mode');draw(weightedSpin(false));update();
 </script>
 </body>
 </html>
+
+/* Info panel combines rules and audio settings */
+.info-card{width:min(100%,520px);max-height:min(86vh,760px);display:flex;flex-direction:column;padding:18px 18px 14px}
+.info-card h2{flex:none;margin:0 0 12px}
+.info-scroll{overflow:auto;overscroll-behavior:contain;padding:0 5px 4px 1px;text-align:left}
+.info-scroll h3{margin:15px 0 5px;color:#f5d477;font-size:12px;letter-spacing:1px}
+.info-scroll p{margin:0;color:#e8e4d4;font-size:12px;line-height:1.5}
+.info-scroll .audio-row{font-size:12px;padding:10px 0}
+.info-note{margin-top:16px!important;padding-top:12px;border-top:1px solid #777d75;color:#b9beb4!important;font-size:10px!important}
+.info-card>#audio-close{flex:none;margin-top:12px;width:100%}
+#info.active{background:linear-gradient(#f2d5a1,#b77848);color:#25190e;border-color:#e4c28a}
