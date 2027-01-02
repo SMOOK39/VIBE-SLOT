@@ -419,6 +419,15 @@ document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;auto
 symbols.forEach(s=>{const el=document.createElement('div');el.className='legend-item';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt='';const span=document.createElement('span');span.textContent=s.name;el.append(img,span);document.querySelector('#legend').append(el)});
 document.body.classList.add('slow-mode');draw(weightedSpin(false));update();
 </script>
+<style>
+/* Fix scrolling and fit of the combined info/audio panel on mobile */
+#audiomodal{align-items:center;justify-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#audiomodal .info-card{box-sizing:border-box;width:min(100%,520px);height:min(86dvh,760px);max-height:86vh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#audiomodal .info-card h2{flex:0 0 auto}
+#audiomodal .info-scroll{display:block;flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;padding:0 8px 14px 1px}
+#audiomodal .info-card>#audio-close{flex:0 0 auto;margin-top:10px}
+@media(max-height:560px){#audiomodal .info-card{height:92dvh;max-height:92vh}}
+</style>
 </body>
 </html>
 
