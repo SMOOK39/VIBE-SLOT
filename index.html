@@ -172,13 +172,13 @@ body{background:radial-gradient(ellipse at 50% 20%,#252827 0,#101211 60%,#030404
 </head>
 <body>
 <main class="app">
-<header class="top"><div class="brand">VIBE SLOT</div><div class="tag">ЗАЧАРОВАННЫЙ ЛЕС<br>DEMO EDITION</div></header>
-<section class="panel stats">
+<header class="top"><img class="marquee-yaga" src="assets/symbols/09_baba_yaga_scatter.png" alt=""><div class="marquee-title"><div class="brand">VIBE SLOT</div><div class="tag">ЗАЧАРОВАННЫЙ ЛЕС · DEMO EDITION</div></div><img class="marquee-cat" src="assets/symbols/05_black_cat.png" alt=""></header>
+<section class="panel cabinet-console">
+ <div class="machine"><div class="grid" id="grid" aria-label="Игровое поле 6 на 5"></div></div>
+ <section class="panel stats">
  <div class="stat"><small>Демо-баланс</small><strong id="balance">1 000</strong></div>
  <div class="stat"><small>Последний выигрыш</small><strong id="lastwin">0</strong></div>
 </section>
-<section class="panel">
- <div class="machine"><div class="grid" id="grid" aria-label="Игровое поле 6 на 5"></div></div>
  <div class="message" id="message" aria-live="polite">Баба Яга уже тасует удачу…</div>
  <div id="bonusbar" class="stat" style="display:none;margin-top:10px;text-align:center"><small>БОНУС · ОСТАЛОСЬ СПИНОВ / МНОЖИТЕЛЬ / ВЫИГРЫШ</small><strong id="bonusinfo">15 · x2 · 0</strong></div>
  <button class="spin" id="launchbonus" style="display:none;margin-top:10px">ЗАПУСТИТЬ БОНУС</button>
@@ -495,6 +495,52 @@ button{font-family:Tahoma,Verdana,sans-serif;font-weight:900;text-transform:uppe
 .audio-card h2,.win-card h2{font-family:Georgia,'Times New Roman',serif;color:#f5d477;text-shadow:1px 2px #41240c}
 .audio-row{font-size:12px}
 @media(max-width:390px){.app{margin:4px auto 16px;padding:9px 7px 15px;border-width:6px;border-radius:17px}.panel{padding:7px}.machine{padding:7px;border-width:5px}.grid{gap:3px;padding:4px}.cell{border-radius:3px}.controls{gap:6px}.secondary{padding:9px 5px}.betbox button{width:30px;height:30px}}
+
+
+/* TRUE MAGIC FOREST CABINET — physical cabinet composition and live details */
+body{background:radial-gradient(ellipse at 50% 12%,#253b27 0,#101811 48%,#030504 100%);padding:0 0 24px}
+.app{width:min(100%,760px);margin:8px auto 28px;padding:12px 12px 22px;border:9px ridge #8b6a36;border-radius:34px;background:linear-gradient(90deg,#090b09 0%,#332b1c 3%,#121713 7%,#22271d 50%,#101510 93%,#3b2e1b 97%,#080a08 100%);box-shadow:inset 0 0 0 3px #050705,inset 0 0 35px #d5a74a20,0 20px 70px #000;position:relative;overflow:hidden}
+.app:before{content:"";position:absolute;inset:6px;border:2px solid #b68b45;border-radius:23px;box-shadow:inset 0 0 18px #e6ad4c33;pointer-events:none;z-index:0}
+.app:after{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:linear-gradient(90deg,#5b391c,#ffe3a0,#73502a,#ffe3a0,#5b391c);box-shadow:0 0 16px #f4b64b;pointer-events:none;z-index:2}
+.app>*{position:relative;z-index:1}
+.top{display:grid;grid-template-columns:clamp(62px,17vw,118px) minmax(0,1fr) clamp(55px,15vw,105px);align-items:center;gap:4px;min-height:112px;margin:2px 2px 12px;padding:8px 9px;border:5px ridge #a77a39;border-radius:22px;background:radial-gradient(ellipse at 50% 0,#36532d 0,#172719 54%,#080d09 100%);box-shadow:inset 0 0 22px #000e,0 0 17px #e7ae4c66,0 5px 9px #000}
+.top:before{content:"✦  ✧  ✦";position:absolute;top:5px;left:0;right:0;text-align:center;color:#ffdf85;letter-spacing:16px;text-shadow:0 0 10px #ffc45c;pointer-events:none}
+.marquee-yaga,.marquee-cat{width:100%;height:clamp(58px,15vw,102px);object-fit:contain;filter:drop-shadow(0 3px 4px #000) drop-shadow(0 0 7px #e7a94266);align-self:end}
+.marquee-title{min-width:0;text-align:center;padding:13px 0 4px}
+.brand{font-family:Georgia,'Times New Roman',serif;font-size:clamp(27px,7vw,47px);font-weight:1000;letter-spacing:1px;color:#ffd36c;text-shadow:1px 2px 0 #63300e,2px 4px 0 #090906,0 0 10px #ffbd47,0 0 24px #d77c20}
+.tag{margin-top:5px;text-align:center;font-size:clamp(7px,1.9vw,10px);font-weight:900;letter-spacing:1.3px;color:#e3e7c2;text-shadow:0 2px 4px #000}
+.cabinet-console{position:relative;padding:12px 10px 15px;margin-bottom:12px;border:6px ridge #9b743d;border-radius:22px;background:linear-gradient(100deg,#191b15,#373023 4%,#171a15 9%,#101711 50%,#171a15 91%,#3b3020 96%,#11140f);box-shadow:inset 0 0 0 2px #070907,inset 0 0 30px #000,0 8px 18px #000b}
+.cabinet-console:before,.cabinet-console:after{content:"";position:absolute;z-index:3;top:160px;width:clamp(17px,4vw,30px);height:clamp(42px,10vw,76px);border:3px ridge #b58a4a;border-radius:48% 48% 12px 12px;background:radial-gradient(ellipse at 50% 42%,#fff5b4 0,#ffbe45 20%,#9a4b13 49%,#17130c 72%);box-shadow:0 0 12px #ffb53b,0 0 25px #ff8e25,inset 0 0 8px #fff4;animation:lantern-flicker 3.2s ease-in-out infinite alternate;pointer-events:none}
+.cabinet-console:before{left:2px}.cabinet-console:after{right:2px;animation-delay:-1.3s}
+.machine{position:relative;z-index:1;margin:2px 7px 12px;padding:clamp(7px,2vw,13px);border:8px ridge #8d7442;border-radius:24px;background:linear-gradient(145deg,#060d08,#102218 45%,#050a07);box-shadow:inset 0 0 0 3px #050805,inset 0 0 32px #000,0 0 0 2px #1c2117,0 0 22px #b58c3c44}
+.machine:before{content:"";position:absolute;inset:5px;border:2px solid #c5a15b;border-radius:13px;box-shadow:inset 0 0 15px #8fbb4730;pointer-events:none}
+.machine:after{content:"";position:absolute;left:10%;right:10%;top:4px;height:4px;border-radius:50%;background:linear-gradient(90deg,transparent,#fff0a0,transparent);box-shadow:0 0 12px #ffc94d;animation:metal-glint 4.5s ease-in-out infinite;pointer-events:none}
+.grid{position:relative;z-index:1;gap:2px;padding:5px;border:4px ridge #7b6c42;border-radius:12px;background:linear-gradient(135deg,#061009,#102719 50%,#050b07);box-shadow:inset 0 0 25px #000,0 0 14px #9dc34a30}
+.cell{border:1px solid #7e764e;border-radius:4px;background:linear-gradient(145deg,#213322,#0b170e 60%,#1d2c1a);box-shadow:inset 0 0 0 1px #b49a5366,inset 0 -5px 8px #0008,0 2px 3px #000}
+.cell img{width:91%;height:91%;filter:drop-shadow(0 3px 3px #000)}
+.cell:not(.win) img[src*="fly_agaric"]{filter:drop-shadow(0 0 5px #f0c84b) drop-shadow(0 2px 2px #000);animation=mushroom-glow 3.4s ease-in-out infinite alternate}
+.cell.win{outline:2px solid #ffdf75;background:radial-gradient(circle,#fff6c1,#bd852d);box-shadow:0 0 15px #ffe58a,0 0 25px #e9a932}
+.stats{position:relative;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 2px 11px;padding:7px;border:4px ridge #a47c40;border-radius:13px;background:linear-gradient(180deg,#0b130d,#1b2818);box-shadow:0 4px 8px #000,inset 0 0 15px #000}
+.stat{min-width:0;padding:7px 8px;border:2px ridge #8b713d;border-radius:9px;background:radial-gradient(ellipse at 50% 0,#18341b,#061009 78%);box-shadow:inset 0 0 12px #000}
+.stat small{display:block;color:#e6d49a;font-size:clamp(8px,2vw,10px);font-weight:900;letter-spacing:1px}
+.stat strong{display:block;color:#ffe58a;font-family:'Courier New',monospace;font-size:clamp(18px,5vw,26px);line-height:1.25;text-shadow:0 0 8px #dca642}
+.message{position:relative;z-index:2;margin:8px 3px 2px;padding:7px 9px;border:2px inset #7f7c4c;border-radius:7px;background:#07130b;color:#f4df9b;text-shadow:0 0 7px #d5a64a}
+.controls{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 2px 3px;padding:12px 8px 7px;border:5px ridge #9b7845;border-radius:16px;background:linear-gradient(180deg,#24251d,#10130f 45%,#29251a);box-shadow:inset 0 0 15px #000,0 4px 6px #000}
+.betbox{grid-column:span 2;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:7px;border:3px ridge #b18b4b;border-radius:10px;background:linear-gradient(#101a11,#26301f);box-shadow:inset 0 0 10px #000}
+.betbox button{width:clamp(30px,8vw,42px);height:clamp(30px,8vw,42px);flex:0 0 auto;border:3px outset #e2bd6d;border-radius:8px;background:linear-gradient(#f7e5a5,#a27a36 60%,#463016);color:#1b170d;font-size:22px;box-shadow:0 3px 0 #080906}
+.betval small{color:#e7d9a8}.betval b{color:#ffe28a;font-size:clamp(16px,4vw,22px)}
+.controls>#max{grid-column:span 2}
+.controls>#speed,.controls>#info{grid-column:span 2}
+.controls>.spin{grid-column:1/-1;min-height:68px;border:7px ridge #f0ad55;border-radius:50px;background:radial-gradient(ellipse at 50% 20%,#ffb4a0 0,#f43e20 34%,#b8170c 72%,#520b08 100%);color:#fff2c9;font-family:Georgia,'Times New Roman',serif;font-size:clamp(25px,7vw,34px);letter-spacing:2px;text-shadow:0 3px 3px #580800,0 0 12px #ffd0a1;box-shadow:0 8px 0 #42100c,0 0 20px #ff4d24a6,inset 0 3px 8px #fff9;transition:transform .08s,box-shadow .08s,filter .15s}
+.controls>.spin:active{transform:translateY(6px) scale(.985);box-shadow:0 2px 0 #42100c,0 0 12px #ff4d24,inset 0 5px 12px #5b0909;border-style:inset;filter:brightness(.9)}
+.controls>#auto,.controls>#reset{grid-column:span 2}
+.secondary{border:3px outset #b9a16c;border-radius:8px;background:linear-gradient(#e9d9a5,#a78f58 55%,#51462d);color:#19190f;box-shadow:0 4px 0 #090b08,inset 0 1px 0 #fff8;text-shadow:0 1px #fff8}
+.secondary:active{transform:translateY(3px);box-shadow:0 1px 0 #090b08;border-style:inset}
+@keyframes lantern-flicker{0%,100%{filter:brightness(.88);opacity:.88}48%{filter:brightness(1.18);opacity:1}55%{filter:brightness(.78)}63%{filter:brightness(1.25)}}
+@keyframes metal-glint{0%,100%{opacity:.3;transform:translateX(-8%)}50%{opacity:1;transform:translateX(8%)}}
+@keyframes mushroom-glow{from{filter:drop-shadow(0 0 3px #d6a536) drop-shadow(0 2px 2px #000)}to{filter:drop-shadow(0 0 8px #ffe07b) drop-shadow(0 2px 2px #000)}}
+@media(max-width:430px){.app{margin:4px auto 16px;padding:9px 7px 16px;border-width:7px;border-radius:26px}.top{min-height:88px;padding:6px 5px;border-width:4px}.marquee-yaga,.marquee-cat{height:clamp(48px,14vw,68px)}.machine{margin-left:2px;margin-right:2px;padding:6px;border-width:6px}.grid{gap:2px;padding:3px}.cell{border-width:1px}.cabinet-console{padding:8px 6px 11px;border-width:5px}.cabinet-console:before,.cabinet-console:after{top:128px;width:15px;height:38px}.stats{margin:8px 1px;padding:5px;gap:5px}.stat{padding:6px 5px}.controls{gap:6px;padding:9px 5px 5px}.controls>.spin{min-height:60px}.secondary{padding:9px 4px;font-size:clamp(9px,2.7vw,12px)}}
+@media(min-width:560px){.app{padding:18px 17px 26px}.top{min-height:140px}.machine{margin-left:16px;margin-right:16px}.controls{padding:16px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 </style>
 </body>
