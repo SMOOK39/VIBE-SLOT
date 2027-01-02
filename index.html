@@ -230,12 +230,19 @@ function sfx(kind,level=1){if(!sfxOn)return;
 function startScatterTension(){stopScatterTension();let step=0;scatterTimer=setInterval(()=>{step++;sfx('scatter',step);if(step>=5)stopScatterTension()},370)}
 function stopScatterTension(){if(scatterTimer){clearInterval(scatterTimer);scatterTimer=null}}
 function startAmbient(){if(!musicOn||!audioReady()||ambientNodes.length)return;
- const chords=[[392,493.88,587.33,783.99],[329.63,392,493.88,659.25],[261.63,329.63,392,523.25],[293.66,369.99,440,587.33]];
- const pads=[0,1,2,3].map((i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();o.type=i%2?'sine':'triangle';o.frequency.value=chords[0][i];lfo.frequency.value=.07+i*.017;lg.gain.value=2.2;lfo.connect(lg);lg.connect(o.frequency);g.gain.value=i===0?.012:.006;o.connect(g);g.connect(audioCtx.destination);o.start();lfo.start();return o});
+ // Original retro-fairytale arcade loop: warm synth pads, plucky lead and soft bass.
+ const chords=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
+ const pads=chords[0].map((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=i===0?'triangle':'sine';o.frequency.value=f;g.gain.value=i===0?.014:.008;o.connect(g);g.connect(audioCtx.destination);o.start();return o});
  ambientNodes=pads;
- const phrases=[[0,2,4,2,1,4,5,4],[2,4,5,4,2,1,0,1],[4,5,4,2,1,2,4,2],[5,4,2,1,0,2,1,0]];
- const scale=[392,440,493.88,587.33,659.25,783.99,880];ambientStep=0;
- ambientTimer=setInterval(()=>{if(!musicOn||!audioCtx)return;const bar=Math.floor(ambientStep/8)%4,step=ambientStep%8,chord=chords[bar];pads.forEach((o,i)=>o.frequency.setTargetAtTime(chord[i],audioCtx.currentTime,.9));const idx=phrases[bar][step];note(scale[idx],.48,'sine',.012,0,step===3||step===7?-12:0);if(step===0||step===4)note(chord[0]/2,.75,'triangle',.009,.04,-4);if(step===2||step===6)note(chord[step===2?2:1]*2,.22,'sine',.006,.08,18);ambientStep++},480);
+ const melody=[
+ [523.25,.30],[659.25,.30],[783.99,.48],[659.25,.28],[587.33,.28],[659.25,.48],[523.25,.32],[392,.42],
+ [440,.30],[523.25,.30],[659.25,.48],[523.25,.28],[493.88,.28],[523.25,.48],[440,.32],[329.63,.42],
+ [392,.30],[493.88,.30],[587.33,.48],[659.25,.28],[587.33,.28],[493.88,.48],[440,.32],[392,.42],
+ [440,.30],[523.25,.30],[659.25,.48],[783.99,.28],[659.25,.28],[587.33,.48],[523.25,.32],[392,.55]
+ ];
+ let index=0;
+ const playStep=()=>{if(!musicOn||!audioCtx)return;const t=audioCtx.currentTime,bar=Math.floor(index/8)%4,step=index%8,chord=chords[bar];pads.forEach((o,i)=>o.frequency.setTargetAtTime(chord[i],t,.7));const [freq,dur]=melody[index%melody.length];note(freq,dur,'triangle',.022,0,step===7?-8:0);if(step===0||step===4)note(chord[0]/2,.42,'sine',.014,.02,-3);if(step===2||step===6)note(freq*2,.12,'square',.004,.04,0);index++};
+ index=0;playStep();ambientTimer=setInterval(playStep,360);
 }
 function stopAmbient(){if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null}ambientNodes.forEach(n=>{try{if(n.stop)n.stop()}catch(e){}});ambientNodes=[]}
 function openAudio(){document.querySelector('#audiomodal').classList.add('show');document.querySelector('#sfx-toggle').checked=sfxOn;document.querySelector('#music-toggle').checked=musicOn}
