@@ -247,22 +247,28 @@ function sfx(kind,level=1){if(!sfxOn)return;
 function startScatterTension(){stopScatterTension();let step=0;scatterTimer=setInterval(()=>{step++;sfx('scatter',step);if(step>=5)stopScatterTension()},370)}
 function stopScatterTension(){if(scatterTimer){clearInterval(scatterTimer);scatterTimer=null}}
 function startAmbient(){if(!musicOn||!audioReady()||ambientNodes.length)return;
- // Bright, playful electro-house arcade loop: 125 BPM, punchy four-on-the-floor bass and a cheerful synth hook.
+ // Warm melodic electro-house at a relaxed 100 BPM: flowing synth lead, soft bass and restrained percussion.
  const chords=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
- const pads=chords[0].map((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=i===0?'sawtooth':'triangle';o.frequency.value=f;g.gain.value=i===0?.006:.004;o.connect(g);g.connect(audioCtx.destination);o.start();return o});
+ const pads=chords[0].map((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=i===0?'triangle':'sine';o.frequency.value=f;g.gain.value=i===0?.009:.006;o.connect(g);g.connect(audioCtx.destination);o.start();return o});
  ambientNodes=pads;
- const hook=[659.25,783.99,987.77,783.99,659.25,587.33,659.25,783.99,587.33,659.25,783.99,987.77,880,783.99,659.25,587.33];
+ const melody=[
+  [523.25,.52],[659.25,.52],[783.99,.78],[659.25,.48],[587.33,.52],[659.25,.52],[523.25,.78],[392,.72],
+  [440,.52],[523.25,.52],[659.25,.78],[523.25,.48],[493.88,.52],[523.25,.52],[440,.78],[329.63,.72],
+  [392,.52],[493.88,.52],[587.33,.78],[659.25,.48],[587.33,.52],[493.88,.52],[440,.78],[392,.72],
+  [440,.52],[523.25,.52],[659.25,.78],[783.99,.48],[659.25,.52],[587.33,.52],[523.25,.78],[392,.72]
+ ];
  const bass=[130.81,110,87.31,98];let step=0;
  const playStep=()=>{if(!musicOn||!audioCtx)return;const t=audioCtx.currentTime,beat=step%8,bar=Math.floor(step/8)%4,chord=chords[bar];
-  pads.forEach((o,i)=>o.frequency.setTargetAtTime(chord[i],t,.12));
-  if(beat%2===0){note(48,.16,'sine',.075,0,-2);note(bass[bar],.22,'sawtooth',.025,.01,-5)}
-  if(beat===2||beat===6)note(180,.07,'triangle',.018,.01,2);
-  if(beat%2===1)note(2400,.045,'square',.006,0,5);
-  const freq=hook[step%hook.length];note(freq,.17,'sawtooth',.018,.015,0);
-  if(beat===0||beat===4)note(freq*2,.09,'triangle',.008,.02,3);
+  pads.forEach((o,i)=>o.frequency.setTargetAtTime(chord[i],t,.42));
+  if(beat===0||beat===4)note(bass[bar],.48,'sine',.032,.02,-4);
+  if(beat===4)note(48,.22,'sine',.035,.01,-2);
+  if(beat===2||beat===6)note(1900,.055,'triangle',.003,.02,5);
+  const [freq,dur]=melody[step%melody.length];
+  note(freq,dur,'triangle',.025,.025,0);
+  if(beat===0)note(freq/2,.7,'sine',.009,.03,-2);
   step++;
  };
- step=0;playStep();ambientTimer=setInterval(playStep,120);
+ step=0;playStep();ambientTimer=setInterval(playStep,300);
 }
 function stopAmbient(){if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null}ambientNodes.forEach(n=>{try{if(n.stop)n.stop()}catch(e){}});ambientNodes=[]}
 function openAudio(){document.querySelector('#audiomodal').classList.add('show');document.querySelector('#sfx-toggle').checked=sfxOn;document.querySelector('#music-toggle').checked=musicOn}
