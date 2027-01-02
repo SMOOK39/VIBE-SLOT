@@ -202,7 +202,7 @@ body{background:radial-gradient(ellipse at 50% 20%,#252827 0,#101211 60%,#030404
   <h3>ВЫИГРЫШИ И КАСКАДЫ</h3>
   <p>8 или больше одинаковых обычных символов в любом месте поля образуют выигрыш. Соседство символов не требуется. Все выигрышные группы оплачиваются одновременно. Выигравшие символы исчезают, остальные падают вниз, сверху появляются новые. Каскады продолжаются, пока появляются выигрыши.</p>
   <h3>БОНУС БЕСПЛАТНЫХ СПИНОВ</h3>
-  <p>4 символа Scatter запускают 15 бесплатных спинов. Во время бонуса 3 или больше Scatter добавляют ещё 5 спинов. Бонус начинается с множителем x2. После каждой выигрышной волны каскада множитель удваивается, максимум — x512. Множитель сохраняется на протяжении всего бонуса.</p>
+  <p>4 символа Scatter запускают CHAIN BONUS на 15 бесплатных спинов. Во время бонуса 3 или больше Scatter добавляют 5 спинов, но суммарно за один бонус можно получить не более 60 Free Spins. Стартовый множитель x2. Первый выигрышный каскад оплачивается с текущим множителем; каждый следующий каскад той же цепочки удваивает множитель. Если цепочка заканчивается, достигнутый множитель сохраняется и действует в следующих бесплатных вращениях. Пустое вращение не повышает и не сбрасывает множитель. Максимум — x1024. Все бонусные выигрыши накапливаются и начисляются после завершения бонуса.</p>
   <h3>УПРАВЛЕНИЕ</h3>
   <p>«−» и «+» меняют ставку. MAX BET выбирает максимальную доступную ставку. Режим переключает скорость анимации. АВТО ×10 запускает до 10 автоматических спинов. СБРОС ДЕМО восстанавливает виртуальный баланс.</p>
   <h3>ЗВУК</h3>
@@ -227,7 +227,8 @@ const symbols=[
 const grid=document.querySelector('#grid'),balanceEl=document.querySelector('#balance'),lastwinEl=document.querySelector('#lastwin'),betEl=document.querySelector('#bet'),message=document.querySelector('#message'),spinBtn=document.querySelector('#spin'),autoBtn=document.querySelector('#auto');
 const betValues=[5,10,25,50,100,200,500,1000];
 let balance=1000,bet=10,betIndex=1,activeBet=10,lastwin=0,spinning=false,auto=false,autoLeft=0;
-let bonusActive=false,bonusPending=false,bonusSpins=0,bonusMultiplier=2,bonusWin=0;
+const BONUS_MULTIPLIER_CAP=1024,BONUS_SPIN_CAP=60;
+let bonusActive=false,bonusPending=false,bonusSpins=0,bonusSpinsAwarded=0,bonusMultiplier=2,bonusWin=0,bonusChainDepth=0;
 let speedMode='slow';
 let audioCtx=null,sfxOn=true,musicOn=true,ambientNodes=[],ambientTimer=null,ambientStep=0,scatterTimer=null;
 function audioReady(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;audioCtx=new AC()}if(audioCtx.state==='suspended')audioCtx.resume();return true}
@@ -280,7 +281,7 @@ const winOverlay=document.querySelector('#winoverlay'),winAmount=document.queryS
 function wait(ms){return sleep(speedMode==='fast'?Math.max(35,Math.round(ms*.45)):ms)}
 function showWinPopup(amount,label){winAmount.textContent=fmt(amount)+' монет';winLabel.textContent=label;winOverlay.classList.add('show')}
 const bonusBar=document.querySelector('#bonusbar'),bonusInfo=document.querySelector('#bonusinfo'),launchBonus=document.querySelector('#launchbonus');
-function updateBonus(){bonusBar.style.display=bonusActive?'block':'none';bonusInfo.textContent=bonusSpins+' · x'+Math.min(512,bonusMultiplier)+' · '+fmt(bonusWin);spinBtn.textContent=bonusActive?'СТАРТ БОНУСА':'СТАРТ';launchBonus.style.display=bonusPending?'block':'none';}
+function updateBonus(){bonusBar.style.display=bonusActive?'block':'none';bonusInfo.textContent=bonusSpins+' · x'+Math.min(BONUS_MULTIPLIER_CAP,bonusMultiplier)+' · '+fmt(bonusWin);spinBtn.textContent=bonusActive?'БОНУС · x'+Math.min(BONUS_MULTIPLIER_CAP,bonusMultiplier):'СТАРТ';launchBonus.style.display=bonusPending?'block':'none';}
 const fmt=n=>Math.floor(n).toLocaleString('ru-RU');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function pick(inBonus=false,allowScatter=true){
@@ -331,7 +332,7 @@ async function revealScatterTease(board){
 function play(){
  if(spinning)return;
  if(!bonusActive&&balance<bet){message.textContent='Недостаточно демо-монет. Уменьши ставку или нажми «Сброс демо».';auto=false;autoBtn.classList.remove('active');update();return}
- spinning=true;if(!bonusActive){activeBet=bet;balance-=activeBet}else bonusSpins--;lastwin=0;update();message.textContent='Барабаны шепчут…';sfx('spin');
+ spinning=true;if(!bonusActive){activeBet=bet;balance-=activeBet}else{bonusSpins--;bonusChainDepth=0}lastwin=0;update();message.textContent='Барабаны шепчут…';sfx('spin');
  const finalBoard=weightedSpin(bonusActive);let ticks=0;
  const timer=setInterval(async()=>{draw(weightedSpin());ticks++;if(ticks>=5){clearInterval(timer);await revealScatterTease(finalBoard);finish(finalBoard)}},speedMode==='fast'?45:135);
 }
@@ -351,12 +352,13 @@ async function finish(startBoard){
     const symbol=symbols.find(s=>s.file===file),count=counts.get(file);
     if(symbol)stageWin+=activeBet*symbol.pay*(count>=12?2:1);
    });
-   const paidWin=wasBonus?stageWin*Math.min(512,bonusMultiplier):stageWin;
+   const paidWin=wasBonus?stageWin*Math.min(BONUS_MULTIPLIER_CAP,bonusMultiplier):stageWin;
    totalWin+=paidWin;sfx('coin');
-   message.textContent='Каскад '+cascades+' · x'+(wasBonus?bonusMultiplier:1)+' · выигрыш '+fmt(paidWin);
+   if(wasBonus)bonusChainDepth++;
+   message.textContent='Каскад '+cascades+(wasBonus?' · CHAIN '+bonusChainDepth+' · x'+Math.min(BONUS_MULTIPLIER_CAP,bonusMultiplier):' · x1')+' · выигрыш '+fmt(paidWin);
    const oldNodes=Array.from(grid.children);
    oldNodes.forEach((node,index)=>{if(winningFiles.has(board[index].file))node.classList.add('win')});
-   if(wasBonus){bonusMultiplier=Math.min(512,bonusMultiplier*2);sfx('multiplier')}
+   if(wasBonus){const previousMultiplier=bonusMultiplier;bonusMultiplier=Math.min(BONUS_MULTIPLIER_CAP,bonusMultiplier*2);if(bonusMultiplier>previousMultiplier)sfx('multiplier');updateBonus();}
    await wait(520);
    const nextBoard=Array(30),nextNodes=Array(30);
    for(let col=0;col<6;col++){
@@ -394,7 +396,7 @@ async function finish(startBoard){
   const scatterCount=Math.max(initialScatterCount,finalScatterCount);
   if(wasBonus){bonusWin+=totalWin;lastwin=bonusWin;}else{balance+=totalWin;lastwin=totalWin;}
   if(!wasBonus&&scatterCount>=4){stopScatterTension();sfx('bonus');bonusPending=true;message.textContent='Баба Яга собрала '+scatterCount+' Scatter! Бонус готов.';}
-  else if(wasBonus&&scatterCount>=3){bonusSpins+=5;message.textContent='Ретриггер! +5 бонусных спинов. Выигрыш: '+fmt(totalWin);}
+  else if(wasBonus&&scatterCount>=3){const extraSpins=Math.min(5,BONUS_SPIN_CAP-bonusSpinsAwarded);if(extraSpins>0){bonusSpins+=extraSpins;bonusSpinsAwarded+=extraSpins;message.textContent='SCATTER RETRIGGER! +'+extraSpins+' Free Spins · всего начислено '+bonusSpinsAwarded+'/'+BONUS_SPIN_CAP+'. Выигрыш: '+fmt(totalWin);}else{message.textContent='Лимит бонуса '+BONUS_SPIN_CAP+' Free Spins достигнут. Выигрыш: '+fmt(totalWin);}}
   else if(totalWin>0){sfx(totalWin>=activeBet*20?'bigwin':'win');message.textContent='Итого '+fmt(totalWin)+' монет · каскадов: '+cascades;}
   else message.textContent=wasBonus?'Пустой спин. Множитель сохраняется x'+bonusMultiplier:'Мимо! Лес сегодня вредничает.';
  }catch(error){
@@ -423,9 +425,9 @@ document.querySelector('#minus').onclick=()=>{if(spinning||bonusActive||bonusPen
 document.querySelector('#plus').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=Math.min(betValues.length-1,betIndex+1);bet=betValues[betIndex];update()};
 document.querySelector('#max').onclick=()=>{if(spinning||bonusActive||bonusPending)return;betIndex=betValues.length-1;while(betIndex>0&&betValues[betIndex]>balance)betIndex--;bet=betValues[betIndex];update()};
 spinBtn.onclick=play;
-launchBonus.onclick=()=>{if(!bonusPending||spinning)return;bonusPending=false;bonusActive=true;bonusSpins=15;sfx('bonus');bonusMultiplier=2;bonusWin=0;update();message.textContent='Бонус запущен! 15 бесплатных спинов · множитель x2';setTimeout(play,700)};
+launchBonus.onclick=()=>{if(!bonusPending||spinning)return;bonusPending=false;bonusActive=true;bonusSpins=15;bonusSpinsAwarded=15;bonusChainDepth=0;sfx('bonus');bonusMultiplier=2;bonusWin=0;update();message.textContent='CHAIN BONUS запущен! 15 Free Spins · стартовый множитель x2 · максимум x1024';setTimeout(play,700)};
 autoBtn.onclick=()=>{if(auto){auto=false;autoLeft=0;autoBtn.classList.remove('active');return}auto=true;autoLeft=10;autoBtn.classList.add('active');play()};
-document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;bonusActive=false;bonusPending=false;bonusSpins=0;bonusMultiplier=2;bonusWin=0;balance=1000;bet=10;betIndex=1;activeBet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin(false));winOverlay.classList.remove('show');message.textContent='Демо-баланс восстановлен. Удачи!';update()};
+document.querySelector('#reset').onclick=()=>{if(spinning)return;auto=false;autoLeft=0;bonusActive=false;bonusPending=false;bonusSpins=0;bonusSpinsAwarded=0;bonusChainDepth=0;bonusMultiplier=2;bonusWin=0;balance=1000;bet=10;betIndex=1;activeBet=10;lastwin=0;autoBtn.classList.remove('active');draw(weightedSpin(false));winOverlay.classList.remove('show');message.textContent='Демо-баланс восстановлен. Удачи!';update()};
 symbols.forEach(s=>{const el=document.createElement('div');el.className='legend-item';const img=document.createElement('img');img.src='assets/symbols/'+s.file;img.alt='';const span=document.createElement('span');span.textContent=s.name;el.append(img,span);document.querySelector('#legend').append(el)});
 document.body.classList.add('slow-mode');draw(weightedSpin(false));update();
 </script>
